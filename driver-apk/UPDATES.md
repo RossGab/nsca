@@ -58,3 +58,7 @@ npm run apk
 Update `version.json` for local builds. Once a GitHub APK has been installed, local builds need a higher `versionCode` than that installed build. GitHub sets the version through `DRIVER_VERSION_CODE` / `DRIVER_VERSION_NAME` instead.
 
 This retains the original test signing identity for compatibility. Keep the key safe and use this channel for testing; production signing and Play Store distribution need a separate planned setup.
+
+## Release notes shown to drivers
+
+Edit `RELEASE-NOTES.md` before each release. The build embeds that text into `driver-update.json`, and GitHub publishes the same file as the release description. APKs with the What's new feature display these notes alongside the available update, without a second network request. Older APKs continue to ignore the extra manifest field and need to install a supporting APK first. Notes are rendered as plain text, not HTML.

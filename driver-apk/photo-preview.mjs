@@ -1,6 +1,7 @@
+import {scaleFontDeclarations} from './font-scale-css.mjs';
 // Keep full photos inside the APK and let Android Back dismiss the preview.
 let activePreview;
-window.openDriverPhoto = function (url) {
+window.openDriverPhoto = function (url, onRetake) {
   if (!url || activePreview) return;
   const previousFocus = document.activeElement;
   const previousOverflow = document.body.style.overflow;
@@ -16,8 +17,16 @@ window.openDriverPhoto = function (url) {
   const photo = document.createElement('img');
   photo.alt = 'Captured task photo';
   photo.style.cssText = 'display:block;flex:1 1 0;width:100%;height:0;min-height:0;max-width:100%;max-height:none;object-fit:contain;object-position:center;margin:0;padding:0;border:0;border-radius:0;transform:none;';
+  back.style.cssText = scaleFontDeclarations(back.style.cssText);
   photo.src = url;
-  overlay.append(back, photo);
+  const retake = document.createElement('button');
+  retake.type = 'button';
+  retake.textContent = 'Retake photo';
+  retake.style.cssText = 'flex:0 0 auto;min-height:48px;margin:0;padding:12px 18px;background:#1671c5;color:#fff;border:0;border-radius:10px;font-size:16px;';
+  retake.style.cssText = scaleFontDeclarations(retake.style.cssText);
+  retake.hidden = typeof onRetake !== 'function';
+  let pendingRetake = null;
+  overlay.append(back, photo, retake);
   function cleanup() {
     if (activePreview !== cleanup) return;
     activePreview = null;
@@ -26,6 +35,9 @@ window.openDriverPhoto = function (url) {
     overlay.remove();
     document.body.style.overflow = previousOverflow;
     if (previousFocus?.isConnected) previousFocus.focus();
+    const action = pendingRetake;
+    pendingRetake = null;
+    if (action) Promise.resolve().then(action).catch(error => alert(error.message || 'Unable to retake photo. Please retry.'));
   }
   function close() {
     if (history.state?.driverPhotoPreview) history.back();
@@ -33,9 +45,20 @@ window.openDriverPhoto = function (url) {
   }
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); close(); }
-    if (event.key === 'Tab') { event.preventDefault(); back.focus(); }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const buttons = retake.hidden ? [back] : [back, retake];
+      const index = buttons.indexOf(document.activeElement);
+      buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+    }
   }
   back.onclick = close;
+  retake.onclick = () => {
+    if (retake.disabled || typeof onRetake !== 'function') return;
+    retake.disabled = true;
+    pendingRetake = onRetake;
+    close();
+  };
   activePreview = cleanup;
   history.pushState({ ...history.state, driverPhotoPreview: true }, '');
   window.addEventListener('popstate', cleanup);

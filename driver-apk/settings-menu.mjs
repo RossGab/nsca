@@ -1,3 +1,5 @@
+import {getFontPercent, setFontPercent} from './font-scale.mjs';
+import {scaleFontDeclarations} from './font-scale-css.mjs';
 let active = false;
 export function chooseSettings() {
   if (active) return Promise.resolve(null);
@@ -14,6 +16,33 @@ export function chooseSettings() {
     document.head.appendChild(style);
     // Override the driver page's global full-width button rule for the drawer header.
     style.textContent += '.apk-settings-drawer [data-close]{width:44px;flex:0 0 44px;margin:0;box-sizing:border-box}.apk-settings-drawer h2{flex:1;min-width:0;text-align:left}.apk-settings-drawer [data-action]{width:100%;margin:0;box-sizing:border-box}';
+    const fontControl = document.createElement('section');
+    fontControl.className = 'apk-font-control';
+    fontControl.setAttribute('aria-label', 'Text size');
+    fontControl.innerHTML = '<strong>Text size</strong><div class="apk-font-buttons"><button type="button" data-font-minus aria-label="Decrease text size by 5%">A?</button><output data-font-percent aria-live="polite"></output><button type="button" data-font-plus aria-label="Increase text size by 5%">A+</button></div><button type="button" data-font-reset>Reset to 100%</button><small>Changes in 5% steps</small>';
+    overlay.querySelector('nav').appendChild(fontControl);
+    style.textContent += '.apk-font-control{border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#f8fafc;font-size:16px}.apk-font-buttons{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-top:8px}.apk-font-control button{width:100%;min-height:44px;margin:0;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172033;font-size:16px}.apk-font-control button:disabled{opacity:.45}.apk-font-control [data-font-reset]{margin-top:8px}.apk-font-control small{display:block;margin-top:8px;font-size:12px;color:#64748b}';
+    style.textContent = scaleFontDeclarations(style.textContent.replace('font:16px Arial', 'font:calc(16px * var(--apk-font-scale, 1)) Arial'));
+    const minus = fontControl.querySelector('[data-font-minus]');
+    const plus = fontControl.querySelector('[data-font-plus]');
+    const reset = fontControl.querySelector('[data-font-reset]');
+    function updateFontControls() {
+      const current = getFontPercent();
+      fontControl.querySelector('[data-font-percent]').textContent = `${current}%`;
+      minus.disabled = current <= 100;
+      plus.disabled = current >= 150;
+      reset.disabled = current === 100;
+    }
+    async function changeFont(value) {
+      minus.disabled = plus.disabled = reset.disabled = true;
+      try { await setFontPercent(value); }
+      catch (error) { alert(error.message || 'Unable to save text size. Please retry.'); }
+      finally { updateFontControls(); }
+    }
+    minus.onclick = () => changeFont(getFontPercent() - 5);
+    plus.onclick = () => changeFont(getFontPercent() + 5);
+    reset.onclick = () => changeFont(100);
+    updateFontControls();
     document.body.appendChild(overlay);
     document.body.style.overflow = 'hidden';
     let closed = false;
@@ -37,7 +66,7 @@ export function chooseSettings() {
     function onKey(event) {
       if (event.key === 'Escape') { event.preventDefault(); finish(null); }
       if (event.key === 'Tab') {
-        const controls = [...overlay.querySelectorAll('button')];
+        const controls = [...overlay.querySelectorAll('button:not(:disabled)')];
         const first = controls[0], last = controls[controls.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }

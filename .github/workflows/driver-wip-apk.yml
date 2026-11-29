@@ -97,7 +97,7 @@ jobs:
             dist/driver-wip.apk dist/driver-update.json \
             --target "$GITHUB_SHA" \
             --title "Driver WIP ${DRIVER_VERSION_NAME}" \
-            --notes 'Driver WIP test APK. Install over the existing Driver WIP app; do not uninstall. Uses live task data. Android asks you to approve installation.' \
+            --notes-file RELEASE-NOTES.md \
             --latest
       - name: Remove signing key from runner
         if: always()

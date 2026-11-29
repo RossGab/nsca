@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { nativeDriverSource, nativeViewerSource } from './native-source.mjs';
+import { scaleFontDeclarations } from './font-scale-css.mjs';
 import { applyPhotoRules } from './photo-rules.mjs';
 import { nativeExportSource } from './native-export-source.mjs';
 
@@ -12,14 +13,17 @@ const web = path.join(base, 'www');
 await mkdir(web, { recursive: true });
 const files = ['admin-dialog.js', 'storage-diagnostics.js', 'driver-health-wip.js', 'driver-camera.js', 'delivery-fields.js', 'driver-storage-viewer.html', 'admin-dark-mode.js', 'admin-dark-mode.css', 'logo.jpg', 'icon-192.png', 'icon-512.png'];
 files.push('driver-holiday.css', 'driver-holiday.js', 'driver-holiday-header.png');
-for (const file of files) await copyFile(path.join(root, file), path.join(web, file));
+for (const file of files) {
+  if (file.endsWith('.css')) await writeFile(path.join(web,file), scaleFontDeclarations(await readFile(path.join(root,file),'utf8')));
+  else await copyFile(path.join(root, file), path.join(web, file));
+}
 await copyFile(path.join(base,'apk-camera.js'),path.join(web,'driver-camera.js'));
 const vendor = path.join(web, 'vendor');
 await mkdir(vendor, { recursive: true });
 await cp(path.join(base, 'node_modules/leaflet/dist'), path.join(vendor, 'leaflet'), { recursive: true });
 await cp(path.join(base, 'node_modules/leaflet.markercluster/dist'), path.join(vendor, 'markercluster'), { recursive: true });
 await copyFile(path.join(base, 'node_modules/html5-qrcode/html5-qrcode.min.js'), path.join(vendor, 'html5-qrcode.min.js'));
-let html = await readFile(path.join(root, 'driver-wip.html'), 'utf8');
+let html = scaleFontDeclarations(await readFile(path.join(root, 'driver-wip.html'), 'utf8'));
 html = html.replaceAll('https://unpkg.com/leaflet@1.9.4/dist/', './vendor/leaflet/')
   .replaceAll('https://unpkg.com/leaflet.markercluster@1.5.3/dist/', './vendor/markercluster/')
   .replaceAll('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js', './vendor/html5-qrcode.min.js');
@@ -58,6 +62,9 @@ const galleryEnd = source.indexOf('\nwindow.CURRENT_TASK', galleryStart);
 if (galleryStart < 0 || galleryEnd < 0) throw new Error('Cannot locate gallery download');
 source = nativeSave + source.slice(0, galleryStart) + 'function saveToGallery(blob, filename) {\n  return saveNativeFile(blob, filename, true).catch(error => {\n    window.DriverStorageDiagnostics?.record("automatic_backup_failed", { error: error.message });\n    alert("Your task remains saved in the app, but its extra backup could not be saved. " + error.message);\n  });\n}\n' + source.slice(galleryEnd);
 source = nativeDriverSource(source, path.join(base,'native-storage.mjs').replaceAll('\\','/'));
+source = 'import { installDriverFontScale } from ' + JSON.stringify(path.join(base,'font-scale.mjs').replaceAll('\\','/')) + ';\n' + source;
+if (!source.includes('const driverPreferences=driverNative.preferences;')) throw new Error('Font preference integration point missing');
+source = source.replace('const driverPreferences=driverNative.preferences;', 'const driverPreferences=driverNative.preferences;\ninstallDriverFontScale(driverPreferences);');
 source = applyPhotoRules(source,path.join(base,'photo-rules.mjs').replaceAll('\\','/'));
 // Bound export memory: JSON/Base64 and bridge copies multiply the file size.
 if (!source.includes('const MAX_TASKS_PER_PART = 100;') || !source.includes('const MAX_ESTIMATED_BYTES_PER_PART = 100 * 1024 * 1024;')) throw new Error('Export limits integration point missing');
@@ -70,7 +77,16 @@ source = source.replace('await saveToGallery(blob, filename);', 'await saveNativ
 const inlinePreview = "window.open('$" + "{p[i].previewURL}','_blank')";
 const savedPreview = 'window.open(photo.previewURL, "_blank")';
 if (!source.includes(inlinePreview) || !source.includes(savedPreview)) throw new Error('Photo preview integration point missing');
-source = source.replaceAll(inlinePreview, "window.openDriverPhoto('$" + "{p[i].previewURL}')").replaceAll(savedPreview, 'window.openDriverPhoto(photo.previewURL)');
+source = source.replaceAll(inlinePreview, "window.openDriverPhoto(this.src, () => window.retakeDriverPhoto($" + "{i}, this.closest('[data-task-key]').dataset.taskKey))")
+  .replaceAll(savedPreview, 'window.openDriverPhoto(photo.previewURL, () => window.retakeDriverPhoto(Number(img.dataset.photoIndex), t._key))');
+source = `import { installDriverPhotoRetake } from ${JSON.stringify(path.join(base,'photo-retake.mjs').replaceAll('\\','/'))};
+installDriverPhotoRetake({
+  getTask: taskKey => getTaskFromIndexedDB(taskKey),
+  isBusy: () => PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || SYNC_RUNNING || EXPORT_RUNNING || IS_DOWNLOADING || LOAD_IN_PROGRESS || Object.values(submitLock).some(Boolean),
+  resolveStatus: task => resolveStatus(task),
+  startPhoto: (index, taskKey) => window.startPhoto(index, taskKey)
+});
+` + source;
 source = 'import ' + JSON.stringify(path.join(base,'photo-preview.mjs').replaceAll('\\','/')) + ';\n' + source;
 // Native camera files stay on Android; only the resized JPEG crosses into the page.
 const photoProcessorStart = source.indexOf('function compressImage(file, gps, takenAt) {');
@@ -126,7 +142,8 @@ input,select,textarea{min-width:0;max-width:100%}
 .apk-header #settingsBtn:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
 .apk-header #settingsBtn:disabled{opacity:.5;cursor:wait}
 </style></head>`);
-await writeFile(path.join(web, 'index.html'), html);
+html = html.replace('</head>', '<style>body{font-size:calc(16px * var(--apk-font-scale, 1))}</style></head>');
+await writeFile(path.join(web, 'index.html'), scaleFontDeclarations(html));
 let viewer = await readFile(path.join(web, 'driver-storage-viewer.html'), 'utf8');
 const viewerModule = viewer.match(/<script>([\s\S]*?)<\/script>/);
 if (!viewerModule) throw new Error('Storage viewer script not found');

@@ -1,0 +1,14 @@
+﻿import assert from 'node:assert/strict';
+import {installDriverFontScale,setFontPercent,getFontPercent,normalizeFontPercent} from './font-scale.mjs';
+import {scaleFontDeclarations} from './font-scale-css.mjs';
+let value=null,flushes=0;const writes={};
+globalThis.document={documentElement:{style:{setProperty:(key,value)=>writes[key]=value}}};
+const storage={getItem:()=>value,setItem:(key,next)=>{assert.equal(key,'apkTextSizePercent');value=next},flush:async()=>{flushes++}};
+installDriverFontScale(storage);assert.equal(getFontPercent(),100);
+await setFontPercent(105);assert.equal(getFontPercent(),105);assert.equal(writes['--apk-font-scale'],'1.05');assert.equal(flushes,1);
+installDriverFontScale(storage);assert.equal(getFontPercent(),105);
+await setFontPercent(500);assert.equal(getFontPercent(),150);await setFontPercent(80);assert.equal(getFontPercent(),100);
+assert.equal(normalizeFontPercent('invalid'),100);assert.equal(normalizeFontPercent('107'),105);
+assert.equal(scaleFontDeclarations('font-size:14px;width:100px;height:80px'), 'font-size:calc(14px * var(--apk-font-scale, 1));width:100px;height:80px');
+const once=scaleFontDeclarations('font-size:14px');assert.equal(scaleFontDeclarations(once),once);
+console.log('PASS: 5% steps, native preference persistence, safe bounds, reset and text-only CSS conversion.');

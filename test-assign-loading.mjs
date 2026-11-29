@@ -1,4 +1,4 @@
-﻿import {readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 const html=readFileSync('assign.html','utf8');
@@ -24,3 +24,13 @@ let reads=0;await d.measureAssignQuery(async()=>{reads++;return {docs:[{},{}]}})
 assert.equal(reads,1);assert.match(output.textContent,/2 records received/);assert.match(output.textContent,/1 task queries/);assert.match(output.textContent,/0 queries waiting/);
 await assert.rejects(d.measureAssignQuery(async()=>{throw Error('network')}),/network/);assert.match(output.textContent,/0 queries waiting/);
 console.log('Passed local timing counters and error cleanup without additional queries.');
+
+assert.ok(Math.abs(d.estimateAssignReadCost(122432)-0.045177408)<1e-12);
+assert.equal(d.formatAssignReadCost(122432),'US$0.0452');
+assert.equal(d.formatAssignReadCost(0),'US$0.0000');
+assert.equal(d.formatAssignReadCost(1),'<US$0.0001');
+assert.equal(d.estimateAssignReadCost(-100),0);
+assert.equal(d.estimateAssignReadCost(undefined),0);
+vm.runInContext('ASSIGN_LOAD_STATS.serverReads=122432;renderAssignLoadStats()',d);
+assert.match(output.textContent,/est\. document-read cost: US\$0\.0452/);
+console.log('Passed document-read cost calculation, zero/small/invalid counts and log display.');

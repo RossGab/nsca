@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { availableUpdate } from './update-policy.mjs';
+import { availableUpdate, updateReleaseNotes } from './update-policy.mjs';
 const good = { appId: 'com.nsca.driver.wip', versionCode: 101, versionName: '1.0.101', apkUrl: 'https://github.com/RossGab/nsca/releases/download/driver-wip-v101/driver-wip.apk' };
 assert.equal(availableUpdate(good, 2).versionCode, 101);
 assert.equal(availableUpdate(good, 101), null);
@@ -9,3 +9,12 @@ assert.equal(availableUpdate({ ...good, versionCode: '101' }, 2), null);
 for (const apkUrl of ['http://github.com/RossGab/nsca/releases/download/driver-wip-v101/driver-wip.apk', 'https://evil.example/driver-wip.apk', 'https://github.com/Other/repo/releases/download/driver-wip-v101/driver-wip.apk', good.apkUrl + '?redirect=evil', 'javascript:alert(1)']) assert.equal(availableUpdate({ ...good, apkUrl }, 2), null);
 assert.equal(availableUpdate(null, 2), null);
 console.log('PASS: newer releases offered; same/older versions, wrong app, and untrusted download URLs rejected.');
+
+assert.deepEqual(updateReleaseNotes('# What is new\n\n- Retake photos\n- Adjust text size'), ['Retake photos','Adjust text size']);
+assert.deepEqual(updateReleaseNotes(null), []);
+assert.deepEqual(updateReleaseNotes({html:'unsafe'}), []);
+assert.equal(updateReleaseNotes('x'.repeat(10000))[0].length,300);
+assert.equal(updateReleaseNotes(Array(20).fill('- Item').join('\n')).length,10);
+assert.deepEqual(availableUpdate({...good,releaseNotes:'- Retake photos'},2).releaseNotes,['Retake photos']);
+assert.deepEqual(availableUpdate(good,2).releaseNotes,[]);
+console.log('PASS: per-release notes, missing notes, plain-text limits and unchanged update validation.');

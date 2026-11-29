@@ -194,7 +194,7 @@ select, input[type="date"] {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.12</span></h1>
+      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.13</span></h1>
     </div>
   </div>
   <div class="app-header-actions">
@@ -233,6 +233,15 @@ select, input[type="date"] {
 </div>
 
 <div id="taskLoadDiagnostics" role="status" aria-live="polite" style="font-size:12px;margin:8px 0;color:#64748b"></div>
+<details style="font-size:12px;margin-bottom:8px;color:#64748b">
+  <summary>Read cost estimate details</summary>
+  Based on reads reported for this load at US$0.0369 per 100,000 document reads
+  (Firestore Standard, Singapore; rate checked November 28, 2026).
+  This named database has no free daily document-read quota deducted.
+  Excludes function compute, data transfer, storage, index-entry charges, taxes and discounts.
+  This is an estimate, not the Google Cloud bill.
+  <a href="https://cloud.google.com/firestore/pricing" target="_blank" rel="noopener noreferrer">Google pricing</a>
+</details>
 
 <!-- FILTERS + BULK ACTION -->
 <div class="panel blue">
@@ -460,6 +469,17 @@ let TASK_LOAD_IN_PROGRESS = false;
 let LOAD_TASK_OVERRIDES = new Map();
 // Local measurements only: no extra Firebase requests or telemetry writes.
 let ASSIGN_LOAD_STATS = null;
+// Firestore Standard, Singapore, named database; verified 2026-11-28.
+// https://cloud.google.com/firestore/pricing (select Singapore).
+const ASSIGN_READ_USD_PER_100K = 0.0369;
+function estimateAssignReadCost(reads) {
+  const count = Number(reads);
+  return (Number.isFinite(count) ? Math.max(0, count) : 0) / 100000 * ASSIGN_READ_USD_PER_100K;
+}
+function formatAssignReadCost(reads) {
+  const usd = estimateAssignReadCost(reads);
+  return usd > 0 && usd < 0.0001 ? "<US$0.0001" : `US$${usd.toFixed(4)}`;
+}
 function renderAssignLoadStats() {
   const stats = ASSIGN_LOAD_STATS;
   if (!stats) return;
@@ -467,7 +487,8 @@ function renderAssignLoadStats() {
   const element = document.getElementById("taskLoadDiagnostics");
   if (element) element.textContent = `${elapsed}s | ${stats.records} records received | ${stats.requests} task queries | ` +
     `${stats.pending} queries waiting | ${Math.round(stats.renderMs)}ms preparing the list | ` +
-    `${stats.serverReads || 0} estimated server reads | ${stats.serverQueryMs || 0}ms server queries | ` +
+    `${stats.serverReads || 0} estimated server reads | est. document-read cost: ${formatAssignReadCost(stats.serverReads)} | ` +
+    `${stats.serverQueryMs || 0}ms server queries | ` +
     `${stats.serverProcessingMs || 0}ms server processing | ${stats.phase}`;
 }
 async function measureAssignQuery(operation) {
