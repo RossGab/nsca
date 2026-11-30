@@ -61,7 +61,7 @@ This retains the original test signing identity for compatibility. Keep the key 
 
 ## Release notes shown to drivers
 
-Edit `RELEASE-NOTES.md` before each release. The build embeds that text into `driver-update.json`, and GitHub publishes the same file as the release description. APKs with the What's new feature display these notes alongside the available update, without a second network request. Older APKs continue to ignore the extra manifest field and need to install a supporting APK first. Notes are rendered as plain text, not HTML.
+Edit `RELEASE-NOTES.md` before each release. Its first line must be `# APK <exact version>`, followed only by short bullets for new changes in that version. The workflow checks this before signing/building and rejects a mismatched version. The build embeds that text into `driver-update.json`, and GitHub publishes the same file as the release description. APKs with the What's new feature display these notes alongside the available update, without a second network request. Older APKs continue to ignore the extra manifest field and need to install a supporting APK first. Notes are rendered as plain text, not HTML.
 
 ## Camera restart recovery and diagnostics
 

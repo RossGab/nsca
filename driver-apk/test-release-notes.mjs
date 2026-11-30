@@ -1,0 +1,14 @@
+﻿import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {releaseNotesForVersion} from './release-notes-policy.mjs';
+const good='# APK 1.0.420\n\n- Show changes for this version only.\n- Fix the heading.';
+assert.equal(releaseNotesForVersion(good,'1.0.420'),'- Show changes for this version only.\n- Fix the heading.');
+assert.throws(()=>releaseNotesForVersion(good,'1.0.421'),/Update RELEASE-NOTES/);
+assert.throws(()=>releaseNotesForVersion('# APK 1.0.420','1.0.420'),/1-10/);
+assert.throws(()=>releaseNotesForVersion(good+'\nInstall over the existing app.','1.0.420'),/installation instructions/);
+const current=readFileSync(new URL('./RELEASE-NOTES.md',import.meta.url),'utf8');
+const version=current.split(/\r?\n/)[0].replace('# APK ','');
+assert.ok(releaseNotesForVersion(current,version).length);
+const ui=readFileSync(new URL('./update-ui.mjs',import.meta.url),'utf8');assert.ok(ui.includes('What&#39;s new'));assert.ok(!ui.includes('What?s new'));
+const builder=readFileSync(new URL('./build-apk.mjs',import.meta.url),'utf8');assert.ok(builder.indexOf('releaseNotesForVersion(await')<builder.indexOf('spawnSync(windows'));
+console.log('PASS: version-specific notes, stale-version rejection, bullet-only content, corrected heading and validation before APK assembly.');

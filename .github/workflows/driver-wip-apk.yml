@@ -56,6 +56,8 @@ jobs:
           version_code=$((base_code + GITHUB_RUN_NUMBER))
           echo "DRIVER_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
           echo "DRIVER_VERSION_NAME=1.0.$version_code" >> "$GITHUB_ENV"
+      - name: Validate version-specific release notes
+        run: node validate-release-notes.mjs "$DRIVER_VERSION_NAME"
       - name: Restore original WIP signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.DRIVER_WIP_KEYSTORE_BASE64 }}
