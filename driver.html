@@ -653,11 +653,12 @@ import {
   writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { createDriverTaskCalendar } from "./driver-task-calendar.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 import { increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
   
 const APP_PLATFORM = "web";
-const VERSION = "V.R.0.0.16.1.4.43";
+const VERSION = "V.R.0.0.16.1.4.44";
 
 const checkExportUploadReceipts = createReceiptChecker({
   driverId: () => DRIVER_ID,
@@ -1680,6 +1681,7 @@ async function deleteTaskFromIndexedDB(taskKey, reason = "unspecified") {
     store.delete(taskKey);
     tx.oncomplete = () => {
       storageDiagnostic.record("task_deleted", { taskId: taskKey, reason, before: count.result, after: Math.max(0, count.result - 1) });
+      taskCalendar.removeTask(taskKey);
       db.close(); resolve();
     };
     tx.onabort = tx.onerror = () => {
@@ -1708,6 +1710,7 @@ async function archiveTransferredLocalTask(taskKey, assignedDriverId) {
   TASKS_CACHE = TASKS_CACHE.filter(t => t._key !== taskKey);
 
   const updatedTasks = await getTasksFromIndexedDB();
+  taskCalendar.update(updatedTasks, DRIVER_ID);
   UPLOAD_QUEUE_COUNT = updatedTasks.filter(t =>
     t.status === "LOCAL_COMPLETED" &&
     !t.exported &&
@@ -1737,6 +1740,7 @@ async function archiveDeletedLocalTask(taskKey, reason = "Task was deleted by an
   TASKS_CACHE = TASKS_CACHE.filter(t => t._key !== taskKey);
 
   const updatedTasks = await getTasksFromIndexedDB();
+  taskCalendar.update(updatedTasks, DRIVER_ID);
   UPLOAD_QUEUE_COUNT = updatedTasks.filter(t =>
     t.status === "LOCAL_COMPLETED" &&
     !t.exported &&
@@ -1847,6 +1851,11 @@ let TASKS_CACHE = [];
 let UPLOAD_QUEUE_COUNT = 0;
 let LAST_UPLOAD_BLOCK_REASON = "";
 const dateFilter = document.getElementById("dateFilter");
+const taskCalendar = createDriverTaskCalendar({
+  input: dateFilter, document,
+  isBusy: () => PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || LOAD_IN_PROGRESS ||
+    IS_DOWNLOADING || SYNC_RUNNING || EXPORT_RUNNING || Object.values(submitLock).some(Boolean)
+});
   const appVersion = document.getElementById("appVersion");
 const taskList = document.getElementById("taskList");
 const offlineBanner = document.getElementById("offlineBanner");
@@ -3532,6 +3541,7 @@ async function processCapturedPhoto(file) {
       result = await completeLocalTask(taskKey, deliveryData);
     }
     committed = true;
+    taskCalendar.updateTask(result.task, DRIVER_ID);
     storageDiagnostic.record('task_completed_locally', { taskKey, alreadyCompleted: result.alreadyCompleted });
     if (!result.alreadyCompleted && !result.task.exported) UPLOAD_QUEUE_COUNT++;
     const mapTask = CURRENT_RENDER_LIST.find(item => item._key === taskKey);
@@ -4992,6 +5002,7 @@ async function loadTasks() {
       await new Promise(resolve => setTimeout(resolve, 1000));
       cached = await getTasksFromIndexedDB();
     }
+    taskCalendar.update(cached, DRIVER_ID);
     // 🔥 Calculate upload queue once
     getRecoveryBackupQueue().resume(cached.filter(task => String(task.driverId || '').trim().toUpperCase() === String(DRIVER_ID).trim().toUpperCase()));
     await checkSavedDeliveryReadiness(cached);
@@ -8079,6 +8090,7 @@ async function downloadNextExportPart() {
 
 async function refreshExportedTaskState(currentDriver) {
   const updatedTasks = await getTasksFromIndexedDB();
+  taskCalendar.update(updatedTasks, DRIVER_ID);
   UPLOAD_QUEUE_COUNT = updatedTasks.filter(task =>
     task.status === "LOCAL_COMPLETED" &&
     !task.exported &&

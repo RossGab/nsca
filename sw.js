@@ -1,10 +1,11 @@
-const CACHE_VERSION = "v62-preserve-local-completion";
+const CACHE_VERSION = "v63-task-calendar";
 const CACHE_NAME = `field-task-app-${CACHE_VERSION}`;
 
 const BASE_PATH = "/nsca/";
 const DRIVER_URL = BASE_PATH + "driver.html";
 
 const CORE_ASSETS = [
+  BASE_PATH + "driver-task-calendar.js",
   BASE_PATH + "driver-local-submit.js",
   BASE_PATH + "driver-app-usage.js",
   BASE_PATH + "driver-delivery-config.js",

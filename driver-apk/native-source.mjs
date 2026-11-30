@@ -35,6 +35,7 @@ async function saveTaskDraft(taskKey, deliveryData) { await driverNative.request
 async function deletePhotoFromDB(id) { await driverNative.request({operation:'delete',store:'photos',id}); }
 async function deleteTaskFromIndexedDB(taskKey,reason='unspecified') {
   await driverNative.request({operation:'delete',store:'tasks',id:taskKey});
+  taskCalendar.removeTask(taskKey);
   storageDiagnostic.record('task_deleted',{taskId:taskKey,reason,backend:'native'});
 }
 `);

@@ -23,6 +23,9 @@ assert(app.includes('.installedVersion()'), 'APK must read the installed Android
 assert(app.includes('APP_PLATFORM = "apk"'), 'APK app-usage reporting must identify Android rather than web');
 assert(app.includes('appUsage/${entry.app}'), 'App usage must be written below the separate app branch');
 assert(!/const VERSION = "[^"]*-WIP"/.test(app), 'APK must not display the web WIP version');
+assert(app.includes('createDriverTaskCalendar'), 'APK must bundle the offline saved-task calendar');
+assert(app.includes('taskCalendar.update(cached, DRIVER_ID)'), 'Calendar must reuse the task list already loaded');
+assert(app.includes('taskCalendar.removeTask(taskKey)'), 'Synced tasks must be removed from date counts');
 assert(app.includes('installDriverFontScale(driverPreferences)'), 'APK must restore text size from native preferences');
 assert(html.includes('--apk-font-scale'), 'APK static text must use the saved scale');
 assert(app.includes('Increase text size by 5%'), 'Settings must expose 5% font controls');

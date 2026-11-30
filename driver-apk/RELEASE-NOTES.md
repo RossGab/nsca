@@ -1,4 +1,4 @@
-# APK 1.0.420
+# APK 1.0.421
 
-- The update notice now lists only changes new in the available version.
-- Fixed the What's new heading and removed repeated installation reminders from the change list.
+- The calendar marks dates with saved unfinished tasks and tasks waiting to upload.
+- Jump directly to a saved task date, including when offline.

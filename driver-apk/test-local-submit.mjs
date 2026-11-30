@@ -34,7 +34,7 @@ for (const file of ['driver.html', 'driver-wip.html']) {
     let removed = false;
     const button = { dataset: { submitTask: 'one' }, disabled: false, innerText: '' };
     const context = {
-      PHOTO_CAPTURE_STARTING: false, PHOTO_CAPTURE_BUSY: false, SYNC_RUNNING: false,
+      DRIVER_ID: 'driver_001', PHOTO_CAPTURE_STARTING: false, PHOTO_CAPTURE_BUSY: false, SYNC_RUNNING: false,
       submitLock: {}, UPLOAD_QUEUE_COUNT: 88, CURRENT_RENDER_LIST: [{ ...task }],
       PHOTO_BUFFER: { one: { 1: { id: 'photo' } } }, ACTIVE_CAPTURE_TASK: 'one', BILLING_CACHE: { one: { deliveryType: 'Delivered', note: 'Keep note' } },
       document: { querySelectorAll: () => [button], body: { contains: () => !removed } },
@@ -49,7 +49,7 @@ for (const file of ['driver.html', 'driver-wip.html']) {
         task.status = 'LOCAL_COMPLETED'; task.deliveryData = data; task.recoveryBackupPending = true;
         return { task, alreadyCompleted: false };
       },
-      storageDiagnostic: { record() {} }, updateTaskMapMarkerAfterLocalSubmit() {},
+      taskCalendar: {updateTask() {}}, storageDiagnostic: { record() {} }, updateTaskMapMarkerAfterLocalSubmit() {},
       URL: { revokeObjectURL() {} }, loadFormCache: () => ({ one: { note: 'Keep note' } }), saveFormCache() {},
       getRecoveryBackupQueue: () => ({ enqueue: () => calls.push('queue-backup') }),
       removeTaskFromUI: () => { assert.equal(task.status, 'LOCAL_COMPLETED'); removed = true; calls.push('ui'); },
