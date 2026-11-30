@@ -113,4 +113,15 @@ public class DriverCameraPluginTest {
             assertThrows(IOException.class, () -> DriverCameraPlugin.processImage(input, output, 14.5, 121.1, "2026-11-10T00:00:00.000Z"));
         } finally { input.delete(); output.delete(); }
     }
+    @Test public void recoveryPreviewIsSmallAndDoesNotInventWatermarkData() throws Exception {
+        File input=file(),output=file();
+        try {
+            writeImage(input,2400,1200);
+            DriverCameraPlugin.processImage(input,output,0,0,null,false);
+            Bitmap result=BitmapFactory.decodeFile(output.getPath());
+            assertEquals(960,result.getWidth());assertEquals(480,result.getHeight());
+            assertTrue(Color.red(result.getPixel(8,470))>230);
+            assertTrue(input.exists());result.recycle();
+        } finally {input.delete();output.delete();}
+    }
 }

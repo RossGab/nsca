@@ -26,6 +26,10 @@ assert(!/const VERSION = "[^"]*-WIP"/.test(app), 'APK must not display the web W
 assert(app.includes('installDriverFontScale(driverPreferences)'), 'APK must restore text size from native preferences');
 assert(html.includes('--apk-font-scale'), 'APK static text must use the saved scale');
 assert(app.includes('Increase text size by 5%'), 'Settings must expose 5% font controls');
+assert(app.includes('recoverInterruptedNativeCapture(true)'), 'APK startup must recover pending native captures');
+assert(app.includes('Export diagnostics'), 'Settings must offer diagnostic export');
+assert(app.includes('Use this photo'), 'Unconfirmed captures must require review');
+assert(app.includes('captureRecoveryId: file.nativeCaptureId'), 'Saved photos must identify the durable camera capture');
 assert(app.includes('installDriverPhotoRetake'), 'APK must install guarded retake actions');
 assert(app.includes('Retake photo'), 'Photo preview must offer a retake control');
 assert(app.includes('retakeDriverPhoto(Number(img.dataset.photoIndex), t._key)'), 'Saved thumbnail must retake its own slot');
@@ -35,7 +39,7 @@ assert(app.includes('nativeCameraPath'), 'Native camera files must bypass browse
 assert(!app.includes('function compressImage('), 'APK must replace browser image processing');
 assert(!camera.includes('getUserMedia'), 'APK must not open the in-page camera');
 assert(html.includes('capture="environment"'), 'Android camera input must request image capture');
-assert(/await driverPreferences.flush\(\);\s*const capture = await window.captureDriverPhoto\(\)/.test(app), 'Capture reference and edits must persist before opening the phone camera');
+assert(/await driverPreferences.flush\(\);\s*const capture = await window.captureDriverPhoto\(/.test(app), 'Capture reference and edits must persist before opening the phone camera');
 
 assert(!app.includes('https://www.gstatic.com/firebasejs/10.7.1/'), 'Firebase must be bundled');
 assert(app.includes('DriverFiles.save'));

@@ -29,7 +29,13 @@ public class DriverStoragePlugin extends Plugin {
                     case "list": result.put("rows",store.list(name,call.getString("taskKey"))); break;
                     case "write": store.write(name,call.getArray("rows",new com.getcapacitor.JSArray()),call.getBoolean("merge",false),call.getBoolean("onlyMissing",false)); break;
                     case "delete": store.delete(name,call.getString("id","")); break;
-                    case "putPhoto": result.put("row",store.writePhoto(call.getObject("row"),Base64.decode(call.getString("base64",""),Base64.DEFAULT),call.getBoolean("onlyMissing",false))); break;
+                    case "putPhoto": {
+                        JSObject row=call.getObject("row");
+                        String captureId=row.optString("captureRecoveryId");
+                        JSONObject guard=captureId.isEmpty() ? null : new PendingCameraCapture(getContext()).get(captureId);
+                        result.put("row",store.writePhotoGuarded(row,Base64.decode(call.getString("base64",""),Base64.DEFAULT),call.getBoolean("onlyMissing",false),guard));
+                        break;
+                    }
                     case "readPhoto": {
                         JSONObject row=store.get("photos",call.getString("id",""));
                         if(row!=null) { result.put("row",row); result.put("base64",Base64.encodeToString(store.photoBytes(row),Base64.NO_WRAP)); }

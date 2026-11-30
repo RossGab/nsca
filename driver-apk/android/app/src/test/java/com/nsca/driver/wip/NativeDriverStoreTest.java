@@ -173,4 +173,26 @@ public class NativeDriverStoreTest {
         assertNotNull(store.get("photos","receipt_1"));
         assertEquals(format.format(new java.util.Date(now)),store.get("tasks","legacy").getString("localExportedAt"));
     }
+    @Test public void recoveredPhotoCannotOverwriteNewerPhotoOrCompletedTask() throws Exception {
+        store.write("tasks",new JSONArray().put(task("recover","PENDING").put("driverId","driver")),true,false);
+        JSONObject original=store.writePhoto(photo("recover_1","recover"),new byte[]{1,2,3},false);
+        JSONObject capture=new JSONObject().put("captureId","capture-one").put("taskKey","recover").put("photoIndex",1)
+            .put("driverId","driver").put("previousSha256",original.getString("sha256"));
+        store.writePhoto(photo("recover_1","recover"),new byte[]{4,5,6},false);
+        try { store.writePhotoGuarded(photo("recover_1","recover"),new byte[]{7,8,9},false,capture);fail(); } catch(java.io.IOException expected) {}
+        assertArrayEquals(new byte[]{4,5,6},store.photoBytes(store.get("photos","recover_1")));
+        capture.put("previousSha256",store.get("photos","recover_1").getString("sha256"));
+        store.write("tasks",new JSONArray().put(task("recover","LOCAL_COMPLETED").put("driverId","driver")),true,false);
+        try { store.writePhotoGuarded(photo("recover_1","recover"),new byte[]{7,8,9},false,capture);fail(); } catch(java.io.IOException expected) {}
+        assertArrayEquals(new byte[]{4,5,6},store.photoBytes(store.get("photos","recover_1")));
+    }
+    @Test public void confirmedRecoveryCommitsItsIdAndSurvivesReopen() throws Exception {
+        store.write("tasks",new JSONArray().put(task("recover","PENDING").put("driverId","driver")),true,false);
+        JSONObject capture=new JSONObject().put("captureId","capture-one").put("taskKey","recover").put("photoIndex",1)
+            .put("driverId","driver").put("previousSha256","");
+        store.writePhotoGuarded(photo("recover_1","recover"),new byte[]{1,2,3},false,capture);
+        store.close();store=new NativeDriverStore(context);
+        assertEquals("capture-one",store.get("photos","recover_1").getString("captureRecoveryId"));
+        assertArrayEquals(new byte[]{1,2,3},store.photoBytes(store.get("photos","recover_1")));
+    }
 }

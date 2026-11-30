@@ -62,3 +62,13 @@ This retains the original test signing identity for compatibility. Keep the key 
 ## Release notes shown to drivers
 
 Edit `RELEASE-NOTES.md` before each release. The build embeds that text into `driver-update.json`, and GitHub publishes the same file as the release description. APKs with the What's new feature display these notes alongside the available update, without a second network request. Older APKs continue to ignore the extra manifest field and need to install a supporting APK first. Notes are rendered as plain text, not HTML.
+
+## Camera restart recovery and diagnostics
+
+New captures write a journal and original camera file under private Android files/pending-camera before launching the camera. The original is removed only after a matching, intact saved photo is verified. Native recovery checks task ownership, editable state and the original photo-slot fingerprint inside the save transaction. A newer photo, submitted task or different driver is never overwritten. Confirmed inputs recover on startup/resume; unknown confirmation requires Review photo / Use this photo. Review uses a native-resized 960px preview instead of decoding the original full-size file in the WebView. Cancellation removes only its own pending input.
+
+Settings / Export diagnostics saves a local JSON report with bounded app/camera events, memory/device information and available app process-exit reasons on Android 11+. It does not include photo contents or upload a report automatically. Older Android versions still provide app events and current memory details. Record identifiers and pending capture metadata may appear in the report.
+
+This protects captures made after installing a supporting APK. It does not establish the cause of the original restart, guarantee Android will never close the app, or automatically associate older unjournaled camera files with tasks.
+
+JavaScript recovery/export tests and bundling can run locally. PendingCameraCaptureTest and the added NativeDriverStoreTest cases run in the GitHub workflow before building/publishing the APK. A physical-device activity/process-recreation check is still needed before broad rollout. Keep the existing app installed when updating.

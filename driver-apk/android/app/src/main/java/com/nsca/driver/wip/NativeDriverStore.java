@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
+import java.io.IOException;
 import java.io.FileOutputStream;
 import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
@@ -154,7 +155,28 @@ public final class NativeDriverStore extends SQLiteOpenHelper {
     private static void exportText(java.io.OutputStream output, String text) throws Exception {
         output.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
+    private void validateCaptureGuard(JSONObject metadata,JSONObject capture,JSONObject old) throws Exception {
+        String id=metadata.getString("id");
+                    JSONObject task=get("tasks",metadata.getString("taskKey"));
+                    String state=task==null ? "" : task.optString("status","PENDING");
+                    if(task==null || !task.optString("driverId").trim().equalsIgnoreCase(capture.optString("driverId").trim()) ||
+                        task.optBoolean("finalized") || task.optBoolean("exported") || task.optBoolean("deleted") ||
+                        !(state.equals("PENDING") || state.equals("CAPTURING") || state.equals("READY")))
+                        throw new IOException("Recovery kept aside: this task can no longer be edited by this driver");
+                    String fingerprint=old==null ? "" : old.optString("sha256");
+                    if(!fingerprint.equals(capture.optString("previousSha256")))
+                        throw new IOException("Recovery kept aside: a newer photo is already saved in this slot");
+                    if(!id.equals(capture.optString("taskKey")+"_"+capture.optInt("photoIndex")))
+                        throw new IOException("Recovery slot does not match the captured task");
+    }
+    public synchronized void checkCaptureRecovery(JSONObject capture) throws Exception {
+        String taskKey=capture.getString("taskKey"), id=taskKey+"_"+capture.getInt("photoIndex");
+        validateCaptureGuard(new JSONObject().put("id",id).put("taskKey",taskKey),capture,get("photos",id));
+    }
     public synchronized JSONObject writePhoto(JSONObject metadata, byte[] bytes, boolean onlyMissing) throws Exception {
+        return writePhotoGuarded(metadata,bytes,onlyMissing,null);
+    }
+    public synchronized JSONObject writePhotoGuarded(JSONObject metadata, byte[] bytes, boolean onlyMissing, JSONObject capture) throws Exception {
         String id=metadata.getString("id");
         JSONObject old=get("photos",id);
         if (onlyMissing && old != null) { photoBytes(old); return old; }
@@ -167,7 +189,14 @@ public final class NativeDriverStore extends SQLiteOpenHelper {
             row.remove("blob"); row.put("nativeFile",file.getName()); row.put("blobSize",bytes.length); row.put("sha256",digest(bytes));
             SQLiteDatabase db=getWritableDatabase();
             db.beginTransaction();
-            try { put(db,"photos",id,row); db.setTransactionSuccessful(); }
+            try {
+                if(capture!=null) {
+                    old=get("photos",id);
+                    validateCaptureGuard(metadata,capture,old);
+                    row.put("captureRecoveryId",capture.getString("captureId"));
+                }
+                put(db,"photos",id,row); db.setTransactionSuccessful();
+            }
             finally { db.endTransaction(); }
             committed=true;
             if (old != null) photoFile(old).delete();

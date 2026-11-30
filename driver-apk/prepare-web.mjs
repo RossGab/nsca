@@ -23,7 +23,7 @@ await mkdir(vendor, { recursive: true });
 await cp(path.join(base, 'node_modules/leaflet/dist'), path.join(vendor, 'leaflet'), { recursive: true });
 await cp(path.join(base, 'node_modules/leaflet.markercluster/dist'), path.join(vendor, 'markercluster'), { recursive: true });
 await copyFile(path.join(base, 'node_modules/html5-qrcode/html5-qrcode.min.js'), path.join(vendor, 'html5-qrcode.min.js'));
-let html = scaleFontDeclarations(await readFile(path.join(root, 'driver-wip.html'), 'utf8'));
+let html = scaleFontDeclarations((await readFile(path.join(root, 'driver-wip.html'), 'utf8')).replace(/\r\n/g, '\n'));
 html = html.replaceAll('https://unpkg.com/leaflet@1.9.4/dist/', './vendor/leaflet/')
   .replaceAll('https://unpkg.com/leaflet.markercluster@1.5.3/dist/', './vendor/markercluster/')
   .replaceAll('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js', './vendor/html5-qrcode.min.js');
@@ -93,15 +93,84 @@ const photoProcessorStart = source.indexOf('function compressImage(file, gps, ta
 const photoProcessorEnd = source.indexOf('  let CURRENT_TASK', photoProcessorStart);
 if (photoProcessorStart < 0 || photoProcessorEnd < 0) throw new Error('Photo processor integration point missing');
 source = source.slice(0, photoProcessorStart) + 'const compressImage = processNativePhoto;\n\n' + source.slice(photoProcessorEnd);
-source = 'import { processNativePhoto } from ' + JSON.stringify(path.join(base,'native-camera.mjs').replaceAll('\\','/')) + ';\n' + source;
+source = 'import { processNativePhoto, acknowledgeNativeCapture, nativeCameraRecovery, nativeCapturePreviewUrl } from ' + JSON.stringify(path.join(base,'native-camera.mjs').replaceAll('\\','/')) + ';\n' + source;
 // Persist edits and the pending capture reference before Android backgrounds the app.
 const captureStart = '    const capture = await window.captureDriverPhoto();';
 if (!source.includes(captureStart)) throw new Error('Camera integration point missing');
-source = source.replace(captureStart, '    saveFormCache({...loadFormCache(),...BILLING_CACHE});\n    await driverPreferences.flush();\n' + captureStart);
+source = source.replace(captureStart, '    saveFormCache({...loadFormCache(),...BILLING_CACHE});\n    await driverPreferences.flush();\n    const capture = await window.captureDriverPhoto({taskKey, photoIndex:index, driverId:DRIVER_ID, gps:LAST_KNOWN_GPS, takenAt:new Date().toISOString()});');
+if (!source.includes('taskKey, photoIndex, blob, takenAt, gps, submitIntent: false')) throw new Error('Camera save integration point missing');
+source = source.replace('taskKey, photoIndex, blob, takenAt, gps, submitIntent: false', 'taskKey, photoIndex, blob, takenAt, gps, submitIntent: false, captureRecoveryId:file.nativeCaptureId');
+source = source.replace('    const previous = PHOTO_BUFFER[taskKey]?.[photoIndex];', '    await acknowledgeNativeCapture(file);\n    const previous = PHOTO_BUFFER[taskKey]?.[photoIndex];');
+source = source.replace('    await restoreCapturedPhotoDetails();\n    reportInterruptedCapture();', '    const handledNativeCapture = await recoverInterruptedNativeCapture(true);\n    await restoreCapturedPhotoDetails();\n    if (!handledNativeCapture) reportInterruptedCapture();');
+source = source.replace('  await loadTasks();\n})();', '  await loadTasks();\n  void recoverInterruptedNativeCapture();\n})();');
+if (!source.includes('await recoverInterruptedNativeCapture(true)')) throw new Error('Camera startup recovery integration point missing');
+source = 'import { createCaptureRecovery } from ' + JSON.stringify(path.join(base,'capture-recovery.mjs').replaceAll('\\','/')) + ';\n' + source;
+source += `
+var cameraRecoveryController;
+async function recoverInterruptedNativeCapture(startup = false) {
+  cameraRecoveryController ||= createCaptureRecovery({
+    camera:nativeCameraRecovery, driverId:()=>DRIVER_ID,
+    isBusy:()=>PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || SYNC_RUNNING || EXPORT_RUNNING || IS_DOWNLOADING || LOAD_IN_PROGRESS || Object.values(submitLock).some(Boolean),
+    onRecovered:async()=>{await restoreCapturedPhotoDetails();applyFiltersOnly();},
+    onUnconfirmed:row=>offerNativePhotoReview(row),
+    notify:message=>setStorageWarning('cameraRecovery',message),
+    record:(event,details)=>{storageDiagnostic.record(event,details);storageDiagnostic.flush();if(event==='camera_recovery_complete' && details.remaining===0)setStorageWarning('cameraRecovery','');}
+  });
+  return cameraRecoveryController.run({startup});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) for(const delay of [500,1500,4000]) setTimeout(()=>void recoverInterruptedNativeCapture(),delay);
+});
+function offerNativePhotoReview(row) {
+  if(document.getElementById('review-'+row.captureId)) return;
+  let panel=document.getElementById('nativePhotoRecovery');
+  if(!panel) {
+    panel=document.createElement('section');panel.id='nativePhotoRecovery';panel.setAttribute('role','status');
+    panel.style.cssText='padding:12px;margin-bottom:12px;background:#fff5df;border:1px solid #e3bb65;border-radius:8px';
+    document.getElementById('appHealthMount')?.after(panel);
+    if(!panel.isConnected) document.body.prepend(panel);
+  }
+  const item=document.createElement('div');item.id='review-'+row.captureId;
+  const text=document.createElement('p');text.textContent='A photo from an interrupted camera is waiting for confirmation (Photo '+row.photoIndex+').';
+  void getTaskFromIndexedDB(row.taskKey).then(task=>{text.textContent='Review Photo '+row.photoIndex+' for '+(task?.CUSTOMERNAME || task?.customerName || row.taskKey)+'.';}).catch(()=>{});
+  const review=document.createElement('button');review.type='button';review.textContent='Review photo';
+  review.onclick=async()=>{
+    if(PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || LOAD_IN_PROGRESS || SYNC_RUNNING) return alert('Please wait for tasks or photo saving to finish, then review the photo again.');
+    PHOTO_CAPTURE_STARTING=true;
+    let preview;
+    try { preview=await nativeCameraRecovery.previewCapture({captureId:row.captureId,driverId:DRIVER_ID}); }
+    catch(error) { alert(error.message || 'Unable to preview photo. The original has been kept.');return; }
+    finally { PHOTO_CAPTURE_STARTING=false; }
+    const opened=window.openDriverPhoto(nativeCapturePreviewUrl(preview.path),async()=>{
+      if(PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || SYNC_RUNNING || LOAD_IN_PROGRESS) return alert('Please wait for the current operation. Your photo is still kept.');
+      PHOTO_CAPTURE_STARTING=true;
+      try {
+        await nativeCameraRecovery.confirmRecovery({captureId:row.captureId,driverId:DRIVER_ID});
+        const result=await nativeCameraRecovery.recoverCapture({captureId:row.captureId,driverId:DRIVER_ID});
+        if(!['recovered','alreadySaved'].includes(result.status)) throw new Error(result.reason || 'Photo is kept for recovery.');
+        await restoreCapturedPhotoDetails();item.remove();
+        if(!panel.children.length) panel.remove();
+      } catch(error) { alert(error.message || 'Photo recovery is pending. The file has been kept.'); }
+      finally { PHOTO_CAPTURE_STARTING=false;applyFiltersOnly(); }
+    },{actionLabel:'Use this photo',backLabel:'Keep for later',onClose:()=>nativeCameraRecovery.release({path:preview.path})});
+    if(!opened) await nativeCameraRecovery.release({path:preview.path}).catch(()=>{});
+  };
+  item.append(text,review);panel.append(item);
+}
+async function exportDriverDiagnostics() {
+  if(PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK) return alert('Finish saving your photo before exporting diagnostics.');
+  try {
+    storageDiagnostic.flush();
+    const payload={version:VERSION,exportedAt:new Date().toISOString(),native:await nativeCameraRecovery.diagnostics(),appEvents:storageDiagnostic.events()};
+    await saveNativeFile(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'driver-diagnostics-'+Date.now()+'.json');
+  } catch(error) { alert('Unable to export diagnostics. '+error.message); }
+}
+`;
+
 
 const settingsPrompt = /const choice = await nscaPrompt\(\s*`Settings[\s\S]*?Enter 1, 2 or 3`\s*\);/;
 if (!settingsPrompt.test(source)) throw new Error('Settings action integration point missing');
-source = source.replace(settingsPrompt, 'const choice = await chooseSettings();\n  if (choice === "4") { window.dispatchEvent(new Event("driver-check-updates")); return; }');
+source = source.replace(settingsPrompt, 'const choice = await chooseSettings();\n  if (choice === "4") { window.dispatchEvent(new Event("driver-check-updates")); return; }\n  if (choice === "5") { await exportDriverDiagnostics(); return; }');
 source = `import { chooseSettings } from ${JSON.stringify(path.join(base,'settings-menu.mjs').replaceAll('\\','/'))};\n` + source;
 source += `
 import { installPullRefresh } from ${JSON.stringify(path.join(base,'pull-refresh.mjs').replaceAll('\\','/'))};

@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DriverStoragePlugin.class);
         registerPlugin(DriverExportPlugin.class);
         registerPlugin(DriverCameraPlugin.class);
+        new PendingCameraCapture(this).record("activity_created",savedInstanceState==null ? "fresh" : "restored");
         super.onCreate(savedInstanceState);
         getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
     }
