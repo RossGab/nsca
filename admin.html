@@ -139,6 +139,9 @@ h2 { text-align:center; }
 .completion-column { display:flex; flex:1; min-width:0; max-width:25px; height:100%; flex-direction:column; justify-content:flex-end; align-items:center; }
 .completion-column .transfer-bar { width:90%; flex-shrink:0; }
 .completion-column .transfer-count { font-size:9px; }
+.completion-current-hour { background:rgba(63,168,224,.13); outline:1px solid rgba(63,168,224,.55); border-radius:6px 6px 0 0; }
+.completion-current-hour .transfer-label { color:#2686be; font-weight:800; }
+html[data-admin-theme="dark"] .completion-current-hour .transfer-label { color:#93d6ff; }
 .transfer-label { font-size:9px; color:#667; white-space:nowrap; }
 @media(max-width:650px){.workload-row{grid-template-columns:105px 1fr auto}.transfer-label{font-size:8px}.transfer-chart{gap:2px}}
 
@@ -448,7 +451,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.58</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.59</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -3932,6 +3935,10 @@ window.shiftDriverHeatmapPeriod = function(direction) {
 };
 
 function renderDriverSummaryGraphs(filteredTasks, rows) {
+  const previousScroll = taskList.querySelector('.completion-chart-scroll')?.scrollLeft;
+  const currentHour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone:'Asia/Manila', hour:'2-digit', hourCycle:'h23'
+  }).format(new Date()));
   const displayedRows = rows;
   const completion = completionHours(filteredTasks, DATE_FROM, DATE_TO, taskTimestampMillis);
   const colors = ['#9878e5', '#3fa8e0', '#37b597', '#e4ab45', '#e37892'];
@@ -3944,13 +3951,13 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
       <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly completions by date. Scroll horizontally for all hours.">
       <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,completion.groups.length*24*28)}px">
-        ${Array.from({length:24},(_,hour)=>`<div class="transfer-hour">
+        ${Array.from({length:24},(_,hour)=>`<div class="transfer-hour${hour===currentHour ? ' completion-current-hour' : ''}" ${hour===currentHour ? 'aria-current="time" title="Current Philippine hour"' : ''}>
           <div class="completion-bars">${completion.groups.map((group,index)=>{
             const count=group.counts[hour];
             const height=completion.max ? (count ? Math.max(3,count/completion.max*155) : 0) : 0;
             return `<div class="completion-column" title="${escapeAdminHtml(group.label)} ? ${String(hour).padStart(2,'0')}:00?${String(hour).padStart(2,'0')}:59 ? ${count} completed" tabindex="0">
               <span class="transfer-count">${count||''}</span><span class="transfer-bar" style="height:${height}px;background:${colors[index]}"></span></div>`;
-          }).join('')}</div><span class="transfer-label">${String(hour).padStart(2,'0')}</span></div>`).join('')}
+          }).join('')}</div><span class="transfer-label">${String(hour).padStart(2,'0')}${hour===currentHour ? ' · Now' : ''}</span></div>`).join('')}
       </div></div>
       ${completion.outside || completion.missing ? `<p class="summary-chart-note">Not plotted: ${completion.outside} completed outside the selected dates; ${completion.missing} without a valid completion time.</p>` : ''}
 
@@ -3980,6 +3987,17 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
       </div>
     </section>`;
 
+  const chartScroll = taskList.querySelector('.completion-chart-scroll');
+  requestAnimationFrame(() => {
+    if (!chartScroll?.isConnected) return;
+    const highlighted = chartScroll.querySelector('.completion-current-hour');
+    if (previousScroll !== undefined) chartScroll.scrollLeft = previousScroll;
+    else if (highlighted) {
+      const container = chartScroll.getBoundingClientRect();
+      const hour = highlighted.getBoundingClientRect();
+      chartScroll.scrollLeft += hour.left - container.left + hour.width/2 - chartScroll.clientWidth/2;
+    }
+  });
   taskList.querySelectorAll(".workload-driver").forEach((cell, index) => {
     cell.textContent = displayedRows[index][0];
     cell.title = displayedRows[index][0];
