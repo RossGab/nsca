@@ -1,0 +1,25 @@
+// Work only with already-loaded tasks; no additional database reads.
+export function completionHours(tasks, from, to, timestampMillis) {
+  const dates=[];
+  for(let date=new Date(to+'T00:00:00Z'); Number.isFinite(+date) && date.toISOString().slice(0,10)>=from; date.setUTCDate(date.getUTCDate()-1)) {
+    dates.push(date.toISOString().slice(0,10));
+    if(dates.length>=180) break;
+  }
+  const groups=dates.slice(0,5).map((date,index)=>({
+    from:index===4 ? dates[dates.length-1] : date, to:date,
+    label:index===4 && dates.length>5 ? `${date} + older (${dates[dates.length-1]}–${date})` : date,
+    counts:Array(24).fill(0)
+  }));
+  const format=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+  let outside=0, missing=0;
+  for(const task of tasks) {
+    if(String(task.status||'').trim().toUpperCase()!=='COMPLETED' && String(task.workStatus||'').trim().toLowerCase()!=='completed') continue;
+    const millis=timestampMillis(task.correctedCompletedAt || task.completedAt);
+    if(!millis || !Number.isFinite(millis)) { missing++; continue; }
+    const parts=Object.fromEntries(format.formatToParts(new Date(millis)).map(p=>[p.type,p.value]));
+    const date=`${parts.year}-${parts.month}-${parts.day}`;
+    const group=groups.find(group=>date>=group.from && date<=group.to);
+    if(group) group.counts[Number(parts.hour)%24]++; else outside++;
+  }
+  return {groups,outside,missing,max:Math.max(0,...groups.flatMap(group=>group.counts))};
+}
