@@ -24,6 +24,10 @@
 
         </activity>
 
+        <activity android:name=".DriverCameraActivity" android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -1,4 +1,5 @@
-# APK 1.0.421
+# APK 1.0.422
 
-- The calendar marks dates with saved unfinished tasks and tasks waiting to upload.
-- Jump directly to a saved task date, including when offline.
+- Take photos inside the Driver app without switching to the phone's camera app.
+- Review, retake, or confirm your photo before saving it to the task.
+- Camera photos use a limited size to reduce memory use. Photo recovery remains available if the app restarts.

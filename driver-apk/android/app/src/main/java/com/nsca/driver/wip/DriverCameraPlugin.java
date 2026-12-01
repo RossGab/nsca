@@ -9,9 +9,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.*;
 import android.media.ExifInterface;
-import android.provider.MediaStore;
 import androidx.activity.result.ActivityResult;
-import androidx.core.content.FileProvider;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
 import java.io.*;
@@ -59,10 +57,8 @@ public class DriverCameraPlugin extends Plugin {
             File file = new File(pending.getString("path"));
             call.getData().put("captureId",pending.getString("captureId"));
             call.getData().put("path", file.getAbsolutePath());
-            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            intent.putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(getContext(),
-                getContext().getPackageName() + ".fileprovider", file));
-            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent intent = new Intent(getContext(), DriverCameraActivity.class);
+            intent.putExtra("captureId", pending.getString("captureId"));
             startActivityForResult(call, intent, "captured");
         } catch (Exception e) {
             captureInFlight.set(false);
@@ -77,9 +73,15 @@ public class DriverCameraPlugin extends Plugin {
             if(context!=null) {
                 PendingCameraCapture journal=new PendingCameraCapture(context);
                 if(id==null) journal.record("camera_result_without_task_context","");
-                if(id!=null) journal.result(id,result.getResultCode()==Activity.RESULT_OK);
+                if(id!=null && result.getResultCode()==Activity.RESULT_OK) journal.result(id,true);
+                else if(id!=null && result.getResultCode()==Activity.RESULT_CANCELED) {
+                    try { journal.result(id,false); } catch(FileNotFoundException alreadyCancelled) { /* Activity already discarded it. */ }
+                }
             }
             if(call==null) return;
+            if(result.getResultCode()!=Activity.RESULT_OK && result.getResultCode()!=Activity.RESULT_CANCELED) {
+                call.reject("Camera could not finish. Your photo recovery data has been kept."); return;
+            }
             if(result.getResultCode()!=Activity.RESULT_OK) call.resolve(new JSObject().put("cancelled",true));
             else call.resolve(new JSObject().put("path",call.getString("path")).put("captureId",id));
         } catch(Exception error) { if(call!=null) call.reject("Camera result was kept for recovery. Reopen the app to retry.",error); }
