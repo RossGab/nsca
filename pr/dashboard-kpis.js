@@ -30,7 +30,7 @@ export function attendanceMetrics(attendance, approvedLeave, from, to) {
   for (const leave of approvedLeave) {
     for (const date of dateRange(leave.from < from ? from : leave.from, leave.to > to ? to : leave.to)) leaveDays.add(date);
   }
-  const totals = {present: 0, absent: 0, late: 0, undertime: 0, overtime: 0, leave: 0};
+  const totals = {present: 0, absent: 0, late: 0, undertime: 0, overtime: 0, leave: 0, lateMinutes: 0, workedMinutes: 0};
   const daily = [];
   for (const date of dateRange(from, to)) {
     const record = records.get(date);
@@ -39,14 +39,23 @@ export function attendanceMetrics(attendance, approvedLeave, from, to) {
     if (status === "PRESENT") totals.present++;
     if (status === "ABSENT") totals.absent++;
     if (status === "LEAVE" || leaveStatuses.has(status)) totals.leave++;
-    if (record?.lateMinutes > 0) totals.late++;
+    if (status === "PRESENT" && record?.lateMinutes > 0) {
+      totals.late++;
+      totals.lateMinutes += Number(record.lateMinutes);
+    }
+    totals.workedMinutes += Number(record?.workedMinutes) || 0;
     totals.undertime += Number(record?.undertimeMinutes) || 0;
     totals.overtime += Number(record?.overtimeHours) || 0;
     daily.push([date, status.toLowerCase().replaceAll("_", " "), number.format(record?.lateMinutes || 0),
-      number.format(record?.undertimeMinutes || 0), number.format(record?.overtimeHours || 0)]);
+      number.format(record?.undertimeMinutes || 0), number.format(record?.overtimeHours || 0),
+      number.format((record?.workedMinutes || 0) / 60)]);
   }
   const tracked = totals.present + totals.absent;
-  return {...totals, attendanceRate: tracked ? totals.present / tracked * 100 : null, daily};
+  return {
+    ...totals, attendanceRate: tracked ? totals.present / tracked * 100 : null,
+    punctualityRate: totals.present ? (totals.present - totals.late) / totals.present * 100 : null,
+    averageLateMinutes: totals.late ? totals.lateMinutes / totals.late : null, daily
+  };
 }
 
 export function employeeSample(person, from, to) {
@@ -57,26 +66,43 @@ export function employeeSample(person, from, to) {
     if (day === 0 || day === 6) continue;
     const seed = sampleSeed(date, person);
     if (seed % 9 === 0) leaves.push({from: date, to: date});
-    else attendance.push({
-      date, status: seed % 13 === 0 ? "ABSENT" : "PRESENT",
-      lateMinutes: seed % 13 !== 0 && seed % 5 === 0 ? 12 : 0,
-      undertimeMinutes: seed % 13 !== 0 && seed % 8 === 0 ? 20 : 0,
-      overtimeHours: seed % 13 !== 0 && seed % 4 === 0 ? 1.5 : 0
-    });
+    else {
+      const absent = seed % 13 === 0;
+      const lateMinutes = !absent && seed % 5 === 0 ? 12 : 0;
+      const undertimeMinutes = !absent && seed % 8 === 0 ? 20 : 0;
+      const overtimeHours = !absent && seed % 4 === 0 ? 1.5 : 0;
+      attendance.push({date, status: absent ? "ABSENT" : "PRESENT", lateMinutes, undertimeMinutes, overtimeHours,
+        workedMinutes: absent ? 0 : 480 - lateMinutes - undertimeMinutes + overtimeHours * 60});
+    }
   }
   const totals = attendanceMetrics(attendance, leaves, from, to);
   return {
     metrics: [
       ["Attendance rate", totals.attendanceRate === null ? "\u2014" : number.format(totals.attendanceRate) + "%"],
       ["Days present", totals.present], ["Days absent", totals.absent], ["Late arrivals", totals.late],
-      ["Undertime (min)", totals.undertime], ["Overtime (hours)", totals.overtime], ["Leave days", totals.leave]
+      ["Undertime (min)", totals.undertime], ["Overtime (hours)", totals.overtime], ["Leave days", totals.leave],
+      ["Punctuality rate", formatRate(totals.punctualityRate)], ["Worked hours", number.format(totals.workedMinutes / 60)],
+      ["Avg. minutes late", totals.averageLateMinutes === null ? "\u2014" : number.format(totals.averageLateMinutes)]
     ],
-    headers: ["Date", "Attendance", "Late (min)", "Undertime (min)", "Overtime (hours)"],
+    headers: ["Date", "Attendance", "Late (min)", "Undertime (min)", "Overtime (hours)", "Worked hours"],
     rows: totals.daily,
+    chart: {
+      categories: attendanceCategories,
+      counts: {onTime: totals.present - totals.late, late: totals.late, absent: totals.absent, leave: totals.leave},
+      heading: "Attendance breakdown", rate: totals.attendanceRate, rateLabel: "Attendance rate",
+      note: "Sample attendance records for the selected period.",
+      formula: "Attendance rate is present days divided by recorded present and absent days. Punctuality uses days present."
+    },
     note: "Attendance rate uses recorded present and absent days. Approved leave is counted separately."
   };
 }
 
+const attendanceCategories = [
+  ["onTime", "Present on time", "#168373"], ["late", "Present but late", "#d69a25"],
+  ["absent", "Absent", "#b6424d"], ["leave", "Leave", "#5464ad"]
+];
+
+const formatRate = rate => rate === null ? "\u2014" : number.format(rate) + "%";
 const hour = 3600000;
 const deliveryCategories = [
   ["onTime", "Completed within 3 days", "#168373"],
@@ -132,6 +158,7 @@ export function driverSample(person, from, to) {
     if (discrepancy) totals.discrepancies++;
     rows.push([date, recorded, confirmed, approved, discrepancy ? "Open" : "\u2014"]);
   }
+  const delivery = sampleDelivery(person, from, to);
   return {
     metrics: [
       ["Recorded completed tasks", totals.completed], ["Days with completed tasks", rows.length],
@@ -141,7 +168,13 @@ export function driverSample(person, from, to) {
     ],
     headers: ["Date", "Recorded", "Driver confirmed", "Payroll approved", "Discrepancy"],
     rows,
-    delivery: sampleDelivery(person, from, to),
+    chart: {
+      categories: deliveryCategories, counts: delivery, heading: "Three-day delivery target",
+      rate: deliveryEfficiency(delivery), rateLabel: "Delivery efficiency",
+      note: number.format(Object.values(delivery).reduce((total, count) => total + count, 0)) +
+        " sample tickets assigned in this period, as of " + to + ". The 72-hour clock starts at assignment.",
+      formula: "Efficiency is the share of completed or overdue tickets delivered within 72 hours. Open tickets still within target are excluded."
+    },
     note: "Sample counts illustrate the driver-to-payroll confirmation workflow."
   };
 }
@@ -160,23 +193,23 @@ export function deliveryEfficiency(counts) {
   return accountable ? counts.onTime / accountable * 100 : null;
 }
 
-function renderDeliveryChart(field, counts, cutoff) {
+function renderKpiChart(field, {counts, categories, heading, rate, rateLabel, note, formula}) {
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  field("kpiDeliveryChart").hidden = false;
-  const efficiency = deliveryEfficiency(counts);
-  const value = efficiency === null ? "\u2014" : number.format(efficiency) + "%";
-  field("kpiDeliveryEfficiency").textContent = value;
-  field("kpiDeliveryRing").setAttribute("aria-hidden", "false");
-  field("kpiDeliveryRing").setAttribute("role", "img");
-  field("kpiDeliveryRing").setAttribute("aria-label", "Delivery efficiency: " +
-    (efficiency === null ? "unavailable" : value));
-  field("kpiDeliveryNote").textContent = number.format(total) + " sample tickets assigned in this period, as of " + cutoff +
-    ". The 72-hour clock starts at assignment.";
-  const list = field("kpiDeliveryLegend");
+  field("kpiChart").hidden = false;
+  field("kpiChartHeading").textContent = heading;
+  field("kpiChartNote").textContent = note;
+  field("kpiChartFormula").textContent = formula;
+  field("kpiChartRate").textContent = formatRate(rate);
+  field("kpiChartRateLabel").textContent = rateLabel;
+  const ring = field("kpiChartRing");
+  ring.removeAttribute("aria-hidden");
+  ring.setAttribute("role", "img");
+  ring.setAttribute("aria-label", rateLabel + ": " + (rate === null ? "unavailable" : formatRate(rate)));
+  const list = field("kpiChartLegend");
   list.replaceChildren();
   const segments = [];
   let position = 0;
-  for (const [key, label, color] of deliveryCategories) {
+  for (const [key, label, color] of categories) {
     const count = counts[key];
     const percent = total ? count / total * 100 : 0;
     if (count) {
@@ -195,7 +228,7 @@ function renderDeliveryChart(field, counts, cutoff) {
     item.append(swatch, name, value);
     list.append(item);
   }
-  field("kpiDeliveryRing").style.background = segments.length ? "conic-gradient(" + segments.join(", ") + ")" : "#e5ebf1";
+  ring.style.background = segments.length ? "conic-gradient(" + segments.join(", ") + ")" : "#e5ebf1";
 }
 
 function initDashboardKpis() {
@@ -208,7 +241,7 @@ function initDashboardKpis() {
     field("kpiStatus").textContent = message;
     field("kpiMetrics").hidden = true;
     field("kpiDaily").hidden = true;
-    field("kpiDeliveryChart").hidden = true;
+    field("kpiChart").hidden = true;
     field("kpiTotalsEmpty").hidden = false;
     field("kpiDailyEmpty").hidden = false;
     field("kpiDailyEmpty").textContent = "Daily records will appear here.";
@@ -256,7 +289,7 @@ function initDashboardKpis() {
       for (const row of data.rows) addCells(body.insertRow(), row);
       field("kpiStatus").textContent = from + " to " + to + ". " + data.note;
       metrics.hidden = false;
-      if (data.delivery) renderDeliveryChart(field, data.delivery, to);
+      renderKpiChart(field, data.chart);
       field("kpiTotalsEmpty").hidden = true;
       field("kpiDaily").hidden = data.rows.length === 0;
       field("kpiDailyEmpty").hidden = data.rows.length > 0;

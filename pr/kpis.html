@@ -32,13 +32,13 @@
       <section class="card table-card" aria-labelledby="kpiTotalsHeading">
         <div class="table-heading"><h2 id="kpiTotalsHeading">KPI totals</h2></div>
         <p class="empty" id="kpiTotalsEmpty">Select a person and period to view totals.</p>
-        <figure id="kpiDeliveryChart" class="kpi-delivery" hidden>
-          <figcaption><h3>Three-day delivery target</h3><p id="kpiDeliveryNote"></p><p>Efficiency is the share of completed or overdue tickets delivered within 72 hours. Open tickets still within target are excluded.</p></figcaption>
+        <figure id="kpiChart" class="kpi-delivery" hidden>
+          <figcaption><h3 id="kpiChartHeading"></h3><p id="kpiChartNote"></p><p id="kpiChartFormula"></p></figcaption>
           <div class="kpi-delivery-content">
-            <div id="kpiDeliveryRing" class="kpi-delivery-ring" aria-hidden="true">
-              <div><strong id="kpiDeliveryEfficiency"></strong><span>Delivery efficiency</span></div>
+            <div id="kpiChartRing" class="kpi-delivery-ring" aria-hidden="true">
+              <div><strong id="kpiChartRate"></strong><span id="kpiChartRateLabel"></span></div>
             </div>
-            <ul id="kpiDeliveryLegend" class="kpi-delivery-legend" aria-label="Delivery status breakdown"></ul>
+            <ul id="kpiChartLegend" class="kpi-delivery-legend" aria-label="Status breakdown"></ul>
           </div>
         </figure>
         <div id="kpiMetrics" class="kpi-metrics" hidden></div>
@@ -51,6 +51,6 @@
     </div>
   </main>
   <script type="module" src="./nav.js?v=13"></script>
-  <script type="module" src="./dashboard-kpis.js?v=5"></script>
+  <script type="module" src="./dashboard-kpis.js?v=6"></script>
 </body>
 </html>
