@@ -77,6 +77,44 @@ export function employeeSample(person, from, to) {
   };
 }
 
+const hour = 3600000;
+const deliveryCategories = [
+  ["onTime", "Completed within 3 days", "#168373"],
+  ["late", "Completed late", "#5464ad"],
+  ["open", "Open within target", "#d69a25"],
+  ["overdue", "Open and overdue", "#b6424d"]
+];
+
+export function deliveryOutcomes(tickets, cutoffEnd) {
+  const counts = Object.fromEntries(deliveryCategories.map(([key]) => [key, 0]));
+  for (const {assignedAt, completedAt, count = 1} of tickets) {
+    if (!Number.isFinite(assignedAt) || assignedAt > cutoffEnd || count <= 0) continue;
+    const deadline = assignedAt + 72 * hour;
+    const completed = Number.isFinite(completedAt) && completedAt >= assignedAt && completedAt <= cutoffEnd;
+    const status = completed ? (completedAt <= deadline ? "onTime" : "late") : (cutoffEnd <= deadline ? "open" : "overdue");
+    counts[status] += count;
+  }
+  return counts;
+}
+
+function sampleDelivery(person, from, to) {
+  const tickets = [];
+  for (const date of dateRange(from, to)) {
+    if (new Date(date + "T00:00:00Z").getUTCDay() === 0) continue;
+    const seed = sampleSeed(date, person);
+    const assigned = 310 + (seed * 19) % 181;
+    const assignedAt = Date.parse(date + "T08:00:00+08:00");
+    const onTime = Math.floor(assigned * (person === 0 ? .86 : .78));
+    const late = Math.floor(assigned * .09);
+    tickets.push(
+      {assignedAt, completedAt: assignedAt + (24 + seed % 48) * hour, count: onTime},
+      {assignedAt, completedAt: assignedAt + (78 + seed % 25) * hour, count: late},
+      {assignedAt, completedAt: null, count: assigned - onTime - late}
+    );
+  }
+  return deliveryOutcomes(tickets, Date.parse(to + "T00:00:00+08:00") + 24 * hour - 1);
+}
+
 export function driverSample(person, from, to) {
   const totals = {completed: 0, confirmed: 0, approved: 0, discrepancies: 0};
   const rows = [];
@@ -103,6 +141,7 @@ export function driverSample(person, from, to) {
     ],
     headers: ["Date", "Recorded", "Driver confirmed", "Payroll approved", "Discrepancy"],
     rows,
+    delivery: sampleDelivery(person, from, to),
     note: "Sample counts illustrate the driver-to-payroll confirmation workflow."
   };
 }
@@ -116,6 +155,38 @@ function addCells(row, values, heading = false) {
   }
 }
 
+function renderDeliveryChart(field, counts, cutoff) {
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  field("kpiDeliveryChart").hidden = false;
+  field("kpiDeliveryTotal").textContent = number.format(total);
+  field("kpiDeliveryNote").textContent = "Sample tickets assigned in this period, as of " + cutoff +
+    ". The 72-hour clock starts when each ticket is assigned.";
+  const list = field("kpiDeliveryLegend");
+  list.replaceChildren();
+  const segments = [];
+  let position = 0;
+  for (const [key, label, color] of deliveryCategories) {
+    const count = counts[key];
+    const percent = total ? count / total * 100 : 0;
+    if (count) {
+      segments.push(color + " " + position + "% " + (position + percent) + "%");
+      position += percent;
+    }
+    const item = document.createElement("li");
+    const swatch = document.createElement("span");
+    swatch.className = "kpi-delivery-swatch";
+    swatch.style.background = color;
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.textContent = label;
+    const value = document.createElement("strong");
+    value.textContent = number.format(count) + " (" + number.format(percent) + "%)";
+    item.append(swatch, name, value);
+    list.append(item);
+  }
+  field("kpiDeliveryRing").style.background = segments.length ? "conic-gradient(" + segments.join(", ") + ")" : "#e5ebf1";
+}
+
 function initDashboardKpis() {
   const field = id => document.getElementById(id);
   const type = field("kpiType");
@@ -126,6 +197,7 @@ function initDashboardKpis() {
     field("kpiStatus").textContent = message;
     field("kpiMetrics").hidden = true;
     field("kpiDaily").hidden = true;
+    field("kpiDeliveryChart").hidden = true;
     field("kpiTotalsEmpty").hidden = false;
     field("kpiDailyEmpty").hidden = false;
     field("kpiDailyEmpty").textContent = "Daily records will appear here.";
@@ -173,6 +245,7 @@ function initDashboardKpis() {
       for (const row of data.rows) addCells(body.insertRow(), row);
       field("kpiStatus").textContent = from + " to " + to + ". " + data.note;
       metrics.hidden = false;
+      if (data.delivery) renderDeliveryChart(field, data.delivery, to);
       field("kpiTotalsEmpty").hidden = true;
       field("kpiDaily").hidden = data.rows.length === 0;
       field("kpiDailyEmpty").hidden = data.rows.length > 0;
