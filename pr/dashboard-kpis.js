@@ -9,11 +9,20 @@ function sampleSeed(date, person) {
   return Number(date.replaceAll("-", "")) + person * 17;
 }
 
-export function reportingPeriod(month, half) {
+export function reportingPeriod(month, period) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Select a valid month.");
-  const [year, monthNumber] = month.split("-").map(Number);
-  const end = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  return {from: month + (half === "second" ? "-16" : "-01"), to: month + "-" + (half === "first" ? 15 : end)};
+  const [year, monthNumber] = month.split("-");
+  const reference = Number(monthNumber);
+  const span = {quarter: 3, semiannual: 6, annual: 12}[period] || 1;
+  const startMonth = Math.floor((reference - 1) / span) * span + 1;
+  const endMonth = startMonth + span - 1;
+  const date = (m, day) => year + "-" + String(m).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+  const lastDay = new Date(date(endMonth, 1) + "T00:00:00Z");
+  lastDay.setUTCMonth(endMonth, 0);
+  return {
+    from: date(startMonth, period === "second" ? 16 : 1),
+    to: date(endMonth, period === "first" ? 15 : lastDay.getUTCDate())
+  };
 }
 
 export function dateRange(from, to) {
@@ -264,10 +273,10 @@ function initDashboardKpis() {
     reset();
     const sample = samplePeople[type.value].findIndex(row => row.id === person.value);
     if (sample < 0) return;
-    const half = field("kpiHalf").value;
+    const period = field("kpiPeriod").value;
     const month = field("kpiMonth").value;
     try {
-      const {from, to} = reportingPeriod(month, half);
+      const {from, to} = reportingPeriod(month, period);
       const data = (type.value === "driver" ? driverSample : employeeSample)(sample, from, to);
       const metrics = field("kpiMetrics");
       metrics.replaceChildren();
@@ -300,7 +309,7 @@ function initDashboardKpis() {
   });
 
   type.addEventListener("change", chooseType);
-  for (const id of ["kpiPerson", "kpiMonth", "kpiHalf"]) field(id).addEventListener("change", () => reset());
+  for (const id of ["kpiPerson", "kpiMonth", "kpiPeriod"]) field(id).addEventListener("change", () => reset());
   chooseType();
 }
 

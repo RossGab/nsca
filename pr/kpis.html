@@ -22,8 +22,15 @@
       </fieldset>
       <fieldset class="card kpi-controls">
         <legend>Reporting period</legend>
-        <div class="field"><label for="kpiMonth">Month</label><input id="kpiMonth" type="month" required></div>
-        <div class="field"><label for="kpiHalf">Period</label><select id="kpiHalf"><option value="month">Full month</option><option value="first">1st to 15th</option><option value="second">16th to month-end</option></select></div>
+        <div class="field"><label for="kpiMonth">Reference month</label><input id="kpiMonth" type="month" required></div>
+        <div class="field"><label for="kpiPeriod">Period</label><select id="kpiPeriod">
+          <option value="month">Full month</option>
+          <option value="first">1st to 15th</option>
+          <option value="second">16th to month-end</option>
+          <option value="quarter">Quarterly</option>
+          <option value="semiannual">Semiannual</option>
+          <option value="annual">Annual</option>
+        </select></div>
         <button id="kpiLoad" type="submit" class="primary">View KPIs</button>
       </fieldset>
     </form>
@@ -51,6 +58,6 @@
     </div>
   </main>
   <script type="module" src="./nav.js?v=13"></script>
-  <script type="module" src="./dashboard-kpis.js?v=6"></script>
+  <script type="module" src="./dashboard-kpis.js?v=7"></script>
 </body>
 </html>
