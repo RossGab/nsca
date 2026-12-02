@@ -245,7 +245,32 @@ function initDashboardKpis() {
   const type = field("kpiType");
   const person = field("kpiPerson");
   const currentMonth = new Intl.DateTimeFormat("sv-SE", {year: "numeric", month: "2-digit", timeZone: "Asia/Manila"}).format(new Date());
-  field("kpiMonth").value = currentMonth.slice(0, 7);
+  const month = currentMonth.slice(0, 7);
+  const reference = Number(month.slice(5));
+  field("kpiMonth").value = month;
+  field("kpiYear").value = month.slice(0, 4);
+  field("kpiQuarter").value = String(Math.floor((reference - 1) / 3) * 3 + 1).padStart(2, "0");
+  field("kpiHalfYear").value = reference <= 6 ? "01" : "07";
+
+  function updatePeriodFields() {
+    const period = field("kpiPeriod").value;
+    const useYear = ["quarter", "semiannual", "annual"].includes(period);
+    for (const [id, enabled] of [
+      ["kpiMonth", !useYear], ["kpiYear", useYear],
+      ["kpiQuarter", period === "quarter"], ["kpiHalfYear", period === "semiannual"]
+    ]) {
+      field(id + "Field").hidden = !enabled;
+      field(id).disabled = !enabled;
+    }
+    reset();
+  }
+
+  function selectedMonth(period) {
+    if (!["quarter", "semiannual", "annual"].includes(period)) return field("kpiMonth").value;
+    const start = period === "quarter" ? field("kpiQuarter").value :
+      period === "semiannual" ? field("kpiHalfYear").value : "01";
+    return field("kpiYear").value + "-" + start;
+  }
   function reset(message = "") {
     field("kpiStatus").textContent = message;
     field("kpiMetrics").hidden = true;
@@ -274,9 +299,8 @@ function initDashboardKpis() {
     const sample = samplePeople[type.value].findIndex(row => row.id === person.value);
     if (sample < 0) return;
     const period = field("kpiPeriod").value;
-    const month = field("kpiMonth").value;
     try {
-      const {from, to} = reportingPeriod(month, period);
+      const {from, to} = reportingPeriod(selectedMonth(period), period);
       const data = (type.value === "driver" ? driverSample : employeeSample)(sample, from, to);
       const metrics = field("kpiMetrics");
       metrics.replaceChildren();
@@ -309,7 +333,11 @@ function initDashboardKpis() {
   });
 
   type.addEventListener("change", chooseType);
-  for (const id of ["kpiPerson", "kpiMonth", "kpiPeriod"]) field(id).addEventListener("change", () => reset());
+  field("kpiPeriod").addEventListener("change", updatePeriodFields);
+  for (const id of ["kpiPerson", "kpiMonth", "kpiYear", "kpiQuarter", "kpiHalfYear"]) {
+    field(id).addEventListener("change", () => reset());
+  }
+  updatePeriodFields();
   chooseType();
 }
 

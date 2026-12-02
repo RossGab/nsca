@@ -22,7 +22,6 @@
       </fieldset>
       <fieldset class="card kpi-controls">
         <legend>Reporting period</legend>
-        <div class="field"><label for="kpiMonth">Reference month</label><input id="kpiMonth" type="month" required></div>
         <div class="field"><label for="kpiPeriod">Period</label><select id="kpiPeriod">
           <option value="month">Full month</option>
           <option value="first">1st to 15th</option>
@@ -30,6 +29,15 @@
           <option value="quarter">Quarterly</option>
           <option value="semiannual">Semiannual</option>
           <option value="annual">Annual</option>
+        </select></div>
+        <div id="kpiMonthField" class="field"><label for="kpiMonth">Month</label><input id="kpiMonth" type="month" required></div>
+        <div id="kpiYearField" class="field" hidden><label for="kpiYear">Year</label><input id="kpiYear" type="number" min="1000" max="9999" step="1" required disabled></div>
+        <div id="kpiQuarterField" class="field" hidden><label for="kpiQuarter">Quarter</label><select id="kpiQuarter" disabled>
+          <option value="01">Q1 ? Jan?Mar</option><option value="04">Q2 ? Apr?Jun</option>
+          <option value="07">Q3 ? Jul?Sep</option><option value="10">Q4 ? Oct?Dec</option>
+        </select></div>
+        <div id="kpiHalfYearField" class="field" hidden><label for="kpiHalfYear">Half-year</label><select id="kpiHalfYear" disabled>
+          <option value="01">First half ? Jan?Jun</option><option value="07">Second half ? Jul?Dec</option>
         </select></div>
         <button id="kpiLoad" type="submit" class="primary">View KPIs</button>
       </fieldset>
@@ -58,6 +66,6 @@
     </div>
   </main>
   <script type="module" src="./nav.js?v=13"></script>
-  <script type="module" src="./dashboard-kpis.js?v=7"></script>
+  <script type="module" src="./dashboard-kpis.js?v=8"></script>
 </body>
 </html>
