@@ -3,6 +3,7 @@ const nav = document.querySelector(".tabs");
 const groups = [
   ["Workspace", [
     ["dashboard.html", "Dashboard"],
+    ["kpis.html", "Employee & driver KPIs"],
     ["index.html", "Payroll"],
     ["index.html#employees", "Employees"],
     ["attendance.html", "Attendance"],

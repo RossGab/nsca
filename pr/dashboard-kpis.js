@@ -1,4 +1,5 @@
-﻿import {collection, getDocs, query, where} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {collection, getDocs, initializeFirestore, query, where} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import {taskCompletion} from "./driver-earnings.js";
 import {listPeriodDrivers} from "../driver_payroll/local-confirmations.js?v=5";
 
@@ -55,7 +56,7 @@ function addCells(row, values, heading = false) {
   }
 }
 
-export function initDashboardKpis(db) {
+function initDashboardKpis(db) {
   const field = id => document.getElementById(id);
   const type = field("kpiType");
   const person = field("kpiPerson");
@@ -63,7 +64,7 @@ export function initDashboardKpis(db) {
   field("kpiMonth").value = currentMonth.slice(0, 7);
   let employees = [];
   let driverOptions;
-  let runs = [];
+  let payrollRuns;
   let version = 0;
   let cachedPeriod;
 
@@ -72,6 +73,9 @@ export function initDashboardKpis(db) {
     field("kpiStatus").textContent = message;
     field("kpiMetrics").hidden = true;
     field("kpiDaily").hidden = true;
+    field("kpiTotalsEmpty").hidden = false;
+    field("kpiDailyEmpty").hidden = false;
+    field("kpiDailyEmpty").textContent = "Daily records will appear here.";
     field("kpiLoad").disabled = false;
   }
 
@@ -151,9 +155,13 @@ export function initDashboardKpis(db) {
 
   async function driverData(id, from, to, half, month) {
     const periods = half === "month" ? [reportingPeriod(month, "first"), reportingPeriod(month, "second")] : [{from, to}];
-    const [taskMap, local] = await Promise.all([
+    if (!payrollRuns) {
+      payrollRuns = getDocs(collection(db, "payrollRuns")).then(snapshot => snapshot.docs.map(record => record.data()))
+        .catch(error => { payrollRuns = undefined; throw error; });
+    }
+    const [taskMap, local, runs] = await Promise.all([
       completedTasks(from, to),
-      Promise.all(periods.map(period => listPeriodDrivers(period.from, period.to))).catch(() => null)
+      Promise.all(periods.map(period => listPeriodDrivers(period.from, period.to))).catch(() => null), payrollRuns
     ]);
     const days = taskMap.get(recordId(id)) || new Map();
     const completed = [...days.values()].reduce((sum, count) => sum + count, 0);
@@ -220,7 +228,10 @@ export function initDashboardKpis(db) {
       for (const row of data.rows) addCells(body.insertRow(), row);
       field("kpiStatus").textContent = from + " to " + to + ". " + data.note;
       metrics.hidden = false;
+      field("kpiTotalsEmpty").hidden = true;
       field("kpiDaily").hidden = data.rows.length === 0;
+      field("kpiDailyEmpty").hidden = data.rows.length > 0;
+      field("kpiDailyEmpty").textContent = "No daily records in this period.";
     } catch (error) {
       if (request === version) reset("Could not load KPIs. " + error.message);
     } finally {
@@ -230,15 +241,19 @@ export function initDashboardKpis(db) {
 
   type.addEventListener("change", chooseType);
   for (const id of ["kpiPerson", "kpiMonth", "kpiHalf"]) field(id).addEventListener("change", () => reset());
-  return {
-    setEmployees(docs) {
-      employees = docs.map(record => ({id: String(record.data().employeeId || record.id), name: record.data().name || record.id}))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      if (type.value === "employee") options(employees, "Select an employee");
-    },
-    setRuns(nextRuns) {
-      runs = nextRuns;
-      cachedPeriod = undefined;
+  getDocs(collection(db, "payrollEmployees")).then(snapshot => {
+    employees = snapshot.docs.map(record => ({id: String(record.data().employeeId || record.id), name: record.data().name || record.id}))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (type.value === "employee") options(employees, employees.length ? "Select an employee" : "No employees available");
+  }).catch(error => {
+    if (type.value === "employee") {
+      options([], "Employees unavailable");
+      reset("Could not load employees. " + error.message);
     }
-  };
+  });
+}
+
+if (typeof document !== "undefined") {
+  const app = initializeApp({projectId: "driva-pwa", appId: "1:299138219722:web:623ff6b0a067ea822dfe33"});
+  initDashboardKpis(initializeFirestore(app, {}, "drver-task"));
 }

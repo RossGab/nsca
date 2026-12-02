@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee and driver KPIs</title>
+  <link rel="stylesheet" href="./styles.css?v=22">
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">NSCA HR &amp; Payroll</div><h1>Employee and driver KPIs</h1></div>
+    <a class="secondary-link kpi-back" href="./dashboard.html">Back to Dashboard</a>
+  </header>
+  <nav class="tabs" aria-label="Payroll navigation"></nav>
+  <main class="kpi-workspace">
+    <form id="kpiForm" class="kpi-grid">
+      <fieldset class="card kpi-controls">
+        <legend>Person</legend>
+        <div class="field"><label for="kpiType">View</label><select id="kpiType"><option value="employee">Employee</option><option value="driver">Driver</option></select></div>
+        <div class="field kpi-person"><label for="kpiPerson">Employee or driver</label><select id="kpiPerson" required><option value="">Loading employees...</option></select></div>
+      </fieldset>
+      <fieldset class="card kpi-controls">
+        <legend>Reporting period</legend>
+        <div class="field"><label for="kpiMonth">Month</label><input id="kpiMonth" type="month" required></div>
+        <div class="field"><label for="kpiHalf">Period</label><select id="kpiHalf"><option value="month">Full month</option><option value="first">1st to 15th</option><option value="second">16th to month-end</option></select></div>
+        <button id="kpiLoad" type="submit" class="primary">View KPIs</button>
+      </fieldset>
+    </form>
+    <p id="kpiStatus" class="kpi-status" role="status"></p>
+    <div class="kpi-grid kpi-results">
+      <section class="card table-card" aria-labelledby="kpiTotalsHeading">
+        <div class="table-heading"><h2 id="kpiTotalsHeading">KPI totals</h2></div>
+        <p class="empty" id="kpiTotalsEmpty">Select a person and period to view totals.</p>
+        <div id="kpiMetrics" class="kpi-metrics" hidden></div>
+      </section>
+      <section class="card table-card" aria-labelledby="kpiDailyHeading">
+        <div class="table-heading"><h2 id="kpiDailyHeading">Daily breakdown</h2></div>
+        <p class="empty" id="kpiDailyEmpty">Daily records will appear here.</p>
+        <div id="kpiDaily" class="kpi-daily table-wrap" hidden><table><thead id="kpiDailyHead"></thead><tbody id="kpiDailyBody"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./nav.js?v=13"></script>
+  <script type="module" src="./dashboard-kpis.js?v=2"></script>
+</body>
+</html>

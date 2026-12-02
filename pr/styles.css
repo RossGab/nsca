@@ -361,3 +361,25 @@ a.primary-link:hover { background: #0b548a; }
 .kpi-daily summary { cursor: pointer; color: #0b5d98; font-weight: 700; }
 .kpi-daily .table-wrap { margin-top: 10px; }
 .kpi-daily table { min-width: 480px; }
+
+.dashboard-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-left: auto; }
+.kpi-back { margin-left: auto; }
+.kpi-workspace [hidden] { display: none; }
+.kpi-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; gap: 16px; }
+.kpi-controls { margin: 0; min-inline-size: 0; padding: 12px 16px 16px; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.kpi-controls legend { padding: 0 6px; color: #17374f; font-weight: 750; }
+.kpi-controls .field { min-width: 0; }
+.kpi-controls .kpi-person { flex: 1 1 180px; }
+.kpi-controls select { max-width: 100%; }
+.kpi-workspace .kpi-status { margin: 14px 0; }
+.kpi-results { margin-top: 16px; }
+.kpi-results > section { min-width: 0; }
+.kpi-results .kpi-metrics { padding-top: 16px; }
+.kpi-results .kpi-daily { margin: 0; max-height: 440px; }
+.kpi-results .kpi-daily th { position: sticky; top: 0; }
+@media (max-width: 1150px) {
+  .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .dashboard-header-actions, .kpi-back { margin-left: 0; }
+}
