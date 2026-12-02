@@ -1,4 +1,19 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payroll Dashboard</title><link rel="stylesheet" href="./styles.css?v=15"></head><body><header class="topbar"><div><div class="eyebrow">NSCA HR &amp; Payroll</div><h1>Dashboard</h1><p>Payroll activity and payout forecasts</p></div><a class="primary-link" href="./index.html">Open payroll</a></header><nav class="tabs"></nav><main><div id="message" class="message">Loading payroll overview...</div><section class="summary"><div class="summary-card"><strong id="activeEmployees">0</strong><span>Active Employees</span></div><div class="summary-card"><strong id="attendanceToday">0</strong><span>Present Today</span></div><div class="summary-card"><strong id="pendingLeaves">0</strong><span>Pending Leaves</span></div><div class="summary-card"><strong id="unpaidRuns">0</strong><span>Unpaid Payrolls</span></div></section><div class="dashboard-panels">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payroll Dashboard</title><link rel="stylesheet" href="./styles.css?v=21"></head><body><header class="topbar"><div><div class="eyebrow">NSCA HR &amp; Payroll</div><h1>Dashboard</h1><p>Payroll activity and payout forecasts</p></div><a class="primary-link" href="./index.html">Open payroll</a></header><nav class="tabs"></nav><main><div id="message" class="message">Loading payroll overview...</div><section class="summary"><div class="summary-card"><strong id="activeEmployees">0</strong><span>Active Employees</span></div><div class="summary-card"><strong id="attendanceToday">0</strong><span>Present Today</span></div><div class="summary-card"><strong id="pendingLeaves">0</strong><span>Pending Leaves</span></div><div class="summary-card"><strong id="unpaidRuns">0</strong><span>Unpaid Payrolls</span></div></section><section class="card table-card dashboard-kpis" aria-labelledby="individualKpiHeading">
+  <div class="table-heading"><div><h2 id="individualKpiHeading">Employee and driver KPIs</h2><p>Review attendance or completed work for one person.</p></div></div>
+  <form id="kpiForm" class="controls">
+    <div class="field"><label for="kpiType">View</label><select id="kpiType"><option value="employee">Employee</option><option value="driver">Driver</option></select></div>
+    <div class="field"><label for="kpiPerson">Employee or driver</label><select id="kpiPerson" required><option value="">Select a person</option></select></div>
+    <div class="field"><label for="kpiMonth">Month</label><input id="kpiMonth" type="month" required></div>
+    <div class="field"><label for="kpiHalf">Period</label><select id="kpiHalf"><option value="month">Full month</option><option value="first">1st?15th</option><option value="second">16th?month-end</option></select></div>
+    <button id="kpiLoad" type="submit" class="primary">View KPIs</button>
+  </form>
+  <p id="kpiStatus" class="kpi-status" role="status"></p>
+  <div id="kpiMetrics" class="kpi-metrics" hidden></div>
+  <details id="kpiDaily" class="kpi-daily" hidden><summary>Daily breakdown</summary>
+    <div class="table-wrap"><table><thead id="kpiDailyHead"></thead><tbody id="kpiDailyBody"></tbody></table></div>
+  </details>
+</section>
+<div class="dashboard-panels">
 <section class="card table-card payroll-trend" aria-labelledby="trendHeading">
   <div class="table-heading"><div><h2 id="trendHeading">Monthly payroll earnings</h2><p>Gross earnings by payment date ? Philippine pesos</p></div>
   <div class="trend-legend">
@@ -24,4 +39,4 @@
     <div class="table-wrap"><table><thead><tr><th scope="col">Month</th><th scope="col">Type</th><th scope="col" class="number">Regular pay</th><th scope="col" class="number">Overtime</th><th scope="col" class="number">Premiums</th><th scope="col" class="number">Bonuses</th><th scope="col" class="number">Driver earnings</th><th scope="col" class="number">Other</th><th scope="col" class="number">Gross pay</th></tr></thead><tbody id="trendRows"></tbody></table></div>
   </details>
 </section><section class="card table-card recent-payroll"><div class="table-heading"><div><h2>Recent payroll</h2></div><button id="refresh">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Period</th><th>Status</th><th class="number">Employees</th><th class="number">Net Payroll</th></tr></thead><tbody id="recent"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody></table></div><div class="recent-footer"><a class="secondary-link" href="./index.html#history">View payroll history</a></div></section>
-</div></main><script type="module" src="./nav.js?v=12"></script><script type="module" src="./dashboard.js?v=5"></script></body></html>
+</div></main><script type="module" src="./nav.js?v=12"></script><script type="module" src="./dashboard.js?v=6"></script></body></html>

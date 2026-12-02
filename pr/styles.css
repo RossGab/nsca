@@ -350,3 +350,14 @@ a.primary-link:hover { background: #0b548a; }
   .portal-identity { flex-wrap: wrap; }
   .portal-photo-action { flex-basis: 100%; margin-left: 0; }
 }
+
+.dashboard-kpis { margin-bottom: 16px; }
+.dashboard-kpis [hidden] { display: none; }
+.kpi-status { color: #526174; font-size: 13px; margin: 0 16px 12px; }
+.kpi-status:empty { display: none; }
+.kpi-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 8px; padding: 0 16px 16px; }
+.kpi-metrics .summary-card { background: #f7f9fc; }
+.kpi-daily { margin: 0 16px 16px; }
+.kpi-daily summary { cursor: pointer; color: #0b5d98; font-weight: 700; }
+.kpi-daily .table-wrap { margin-top: 10px; }
+.kpi-daily table { min-width: 480px; }
