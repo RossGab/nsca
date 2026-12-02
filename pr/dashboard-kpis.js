@@ -1,11 +1,13 @@
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import {collection, getDocs, initializeFirestore, query, where} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import {taskCompletion} from "./driver-earnings.js";
-import {listPeriodDrivers} from "../driver_payroll/local-confirmations.js?v=5";
-
 const number = new Intl.NumberFormat("en-PH", {maximumFractionDigits: 1});
 const leaveStatuses = new Set(["VACATION_LEAVE", "SICK_LEAVE"]);
-const recordId = value => String(value ?? "").trim().toUpperCase();
+const samplePeople = {
+  employee: [{id: "EMP-DEMO-01", name: "Avery Santos"}, {id: "EMP-DEMO-02", name: "Jamie Reyes"}],
+  driver: [{id: "DRV-DEMO-01", name: "Alex Rivera"}, {id: "DRV-DEMO-02", name: "Casey Cruz"}]
+};
+
+function sampleSeed(date, person) {
+  return Number(date.replaceAll("-", "")) + person * 17;
+}
 
 export function reportingPeriod(month, half) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Select a valid month.");
@@ -47,6 +49,64 @@ export function attendanceMetrics(attendance, approvedLeave, from, to) {
   return {...totals, attendanceRate: tracked ? totals.present / tracked * 100 : null, daily};
 }
 
+export function employeeSample(person, from, to) {
+  const attendance = [];
+  const leaves = [];
+  for (const date of dateRange(from, to)) {
+    const day = new Date(date + "T00:00:00Z").getUTCDay();
+    if (day === 0 || day === 6) continue;
+    const seed = sampleSeed(date, person);
+    if (seed % 9 === 0) leaves.push({from: date, to: date});
+    else attendance.push({
+      date, status: seed % 13 === 0 ? "ABSENT" : "PRESENT",
+      lateMinutes: seed % 13 !== 0 && seed % 5 === 0 ? 12 : 0,
+      undertimeMinutes: seed % 13 !== 0 && seed % 8 === 0 ? 20 : 0,
+      overtimeHours: seed % 13 !== 0 && seed % 4 === 0 ? 1.5 : 0
+    });
+  }
+  const totals = attendanceMetrics(attendance, leaves, from, to);
+  return {
+    metrics: [
+      ["Attendance rate", totals.attendanceRate === null ? "\u2014" : number.format(totals.attendanceRate) + "%"],
+      ["Days present", totals.present], ["Days absent", totals.absent], ["Late arrivals", totals.late],
+      ["Undertime (min)", totals.undertime], ["Overtime (hours)", totals.overtime], ["Leave days", totals.leave]
+    ],
+    headers: ["Date", "Attendance", "Late (min)", "Undertime (min)", "Overtime (hours)"],
+    rows: totals.daily,
+    note: "Attendance rate uses recorded present and absent days. Approved leave is counted separately."
+  };
+}
+
+export function driverSample(person, from, to) {
+  const totals = {completed: 0, confirmed: 0, approved: 0, discrepancies: 0};
+  const rows = [];
+  for (const date of dateRange(from, to)) {
+    const day = new Date(date + "T00:00:00Z").getUTCDay();
+    if (day === 0) continue;
+    const seed = sampleSeed(date, person);
+    const recorded = 300 + (seed * 37) % 201;
+    const discrepancy = seed % 13 === 0;
+    const confirmed = discrepancy || seed % 7 === 0 ? 0 : recorded;
+    const approved = seed % 6 === 0 ? 0 : confirmed;
+    totals.completed += recorded;
+    totals.confirmed += confirmed;
+    totals.approved += approved;
+    if (discrepancy) totals.discrepancies++;
+    rows.push([date, recorded, confirmed, approved, discrepancy ? "Open" : "\u2014"]);
+  }
+  return {
+    metrics: [
+      ["Recorded completed tasks", totals.completed], ["Days with completed tasks", rows.length],
+      ["Tasks per active day", rows.length ? number.format(totals.completed / rows.length) : "\u2014"],
+      ["Driver-confirmed tasks", totals.confirmed], ["Payroll-approved tasks", totals.approved],
+      ["Open discrepancies", totals.discrepancies]
+    ],
+    headers: ["Date", "Recorded", "Driver confirmed", "Payroll approved", "Discrepancy"],
+    rows,
+    note: "Sample counts illustrate the driver-to-payroll confirmation workflow."
+  };
+}
+
 function addCells(row, values, heading = false) {
   for (const value of values) {
     const cell = document.createElement(heading ? "th" : "td");
@@ -56,27 +116,19 @@ function addCells(row, values, heading = false) {
   }
 }
 
-function initDashboardKpis(db) {
+function initDashboardKpis() {
   const field = id => document.getElementById(id);
   const type = field("kpiType");
   const person = field("kpiPerson");
   const currentMonth = new Intl.DateTimeFormat("sv-SE", {year: "numeric", month: "2-digit", timeZone: "Asia/Manila"}).format(new Date());
   field("kpiMonth").value = currentMonth.slice(0, 7);
-  let employees = [];
-  let driverOptions;
-  let payrollRuns;
-  let version = 0;
-  let cachedPeriod;
-
   function reset(message = "") {
-    version++;
     field("kpiStatus").textContent = message;
     field("kpiMetrics").hidden = true;
     field("kpiDaily").hidden = true;
     field("kpiTotalsEmpty").hidden = false;
     field("kpiDailyEmpty").hidden = false;
     field("kpiDailyEmpty").textContent = "Daily records will appear here.";
-    field("kpiLoad").disabled = false;
   }
 
   function options(rows, placeholder) {
@@ -86,128 +138,21 @@ function initDashboardKpis(db) {
     if (rows.some(row => row.id === previous)) person.value = previous;
   }
 
-  async function chooseType() {
+  function chooseType() {
     reset();
-    if (type.value === "employee") {
-      options(employees, "Select an employee");
-      return;
-    }
-    const request = version;
-    options([], "Loading drivers...");
-    try {
-      if (!driverOptions) {
-        const snapshot = await getDocs(collection(db, "drivers"));
-        driverOptions = snapshot.docs.map(record => {
-          const data = record.data();
-          const id = String(data.driverCode || record.id).trim();
-          return {id, name: data.name || data.AGENTNAME || data.agentName || id};
-        }).filter(driver => driver.id).sort((a, b) => a.name.localeCompare(b.name));
-      }
-      if (type.value === "driver") options(driverOptions, driverOptions.length ? "Select a driver" : "No drivers available");
-    } catch (error) {
-      if (request === version) {
-        options([], "Drivers unavailable");
-        reset("Could not load drivers. " + error.message);
-      }
-    }
+    options(samplePeople[type.value], "Select a sample " + type.value);
   }
 
-  async function employeeData(id, from, to) {
-    const [attendance, leaves] = await Promise.all([
-      getDocs(query(collection(db, "payrollAttendance"), where("date", ">=", from), where("date", "<=", to))),
-      getDocs(query(collection(db, "payrollLeaves"), where("employeeId", "==", id)))
-    ]);
-    const relevant = attendance.docs.map(record => record.data()).filter(record => recordId(record.employeeId) === recordId(id));
-    const approved = leaves.docs.map(record => record.data()).filter(leave =>
-      leave.status === "APPROVED" && leave.from && leave.to && leave.from <= to && leave.to >= from);
-    const totals = attendanceMetrics(relevant, approved, from, to);
-    return {
-      metrics: [
-        ["Attendance rate", totals.attendanceRate === null ? "—" : number.format(totals.attendanceRate) + "%"],
-        ["Days present", totals.present], ["Days absent", totals.absent], ["Late arrivals", totals.late],
-        ["Undertime (min)", totals.undertime], ["Overtime (hours)", totals.overtime], ["Leave days", totals.leave]
-      ],
-      headers: ["Date", "Attendance", "Late (min)", "Undertime (min)", "Overtime (hours)"],
-      rows: totals.daily,
-      note: "Attendance rate uses recorded present and absent days. Approved leave is counted separately."
-    };
-  }
-
-  async function completedTasks(from, to) {
-    const key = from + "|" + to;
-    if (cachedPeriod?.key === key) return cachedPeriod.tasks;
-    const end = new Date(to + "T00:00:00+08:00");
-    end.setTime(end.getTime() + 86400000);
-    const snapshot = await getDocs(query(collection(db, "TASK"),
-      where("completedAt", ">=", new Date(from + "T00:00:00+08:00")), where("completedAt", "<", end)));
-    const tasks = new Map();
-    for (const entry of snapshot.docs) {
-      const completion = taskCompletion(entry.data());
-      if (!completion) continue;
-      const id = recordId(completion.driverId);
-      if (!tasks.has(id)) tasks.set(id, new Map());
-      const days = tasks.get(id);
-      days.set(completion.date, (days.get(completion.date) || 0) + 1);
-    }
-    cachedPeriod = {key, tasks};
-    return tasks;
-  }
-
-  async function driverData(id, from, to, half, month) {
-    const periods = half === "month" ? [reportingPeriod(month, "first"), reportingPeriod(month, "second")] : [{from, to}];
-    if (!payrollRuns) {
-      payrollRuns = getDocs(collection(db, "payrollRuns")).then(snapshot => snapshot.docs.map(record => record.data()))
-        .catch(error => { payrollRuns = undefined; throw error; });
-    }
-    const [taskMap, local, runs] = await Promise.all([
-      completedTasks(from, to),
-      Promise.all(periods.map(period => listPeriodDrivers(period.from, period.to))).catch(() => null), payrollRuns
-    ]);
-    const days = taskMap.get(recordId(id)) || new Map();
-    const completed = [...days.values()].reduce((sum, count) => sum + count, 0);
-    const posted = new Map();
-    for (const run of runs) {
-      if (!["FINALIZED", "PAID"].includes(run.status)) continue;
-      for (const row of run.rows || []) {
-        for (const task of row.driverTasks || []) {
-          if (recordId(task.driverId) !== recordId(id) || task.date < from || task.date > to || posted.has(task.taskId)) continue;
-          posted.set(task.taskId, task.date);
-        }
-      }
-    }
-    const demo = local?.flat().filter(record => recordId(record.driverId) === recordId(id)) || [];
-    const metrics = [
-      ["Recorded completed tasks", completed], ["Days with completed tasks", days.size],
-      ["Tasks per active day", days.size ? number.format(completed / days.size) : "—"],
-      ["Tasks in finalized payroll", posted.size]
-    ];
-    if (demo.length) metrics.push(
-      ["Demo confirmed tasks", demo.filter(record => record.driverStatus === "CONFIRMED").reduce((sum, record) => sum + record.count, 0)],
-      ["Demo payroll-approved tasks", demo.filter(record => record.payrollStatus === "CONFIRMED").reduce((sum, record) => sum + record.count, 0)],
-      ["Demo open discrepancies", demo.reduce((sum, record) => sum + record.openDiscrepancies, 0)]
-    );
-    const postedDays = new Map();
-    for (const date of posted.values()) postedDays.set(date, (postedDays.get(date) || 0) + 1);
-    return {
-      metrics, headers: ["Date", "Recorded tasks", "In finalized payroll"],
-      rows: dateRange(from, to).filter(date => days.has(date) || postedDays.has(date))
-        .map(date => [date, days.get(date) || 0, postedDays.get(date) || 0]),
-      note: "Recorded tasks come from the driver-task system. Demo confirmations use records in this browser."
-    };
-  }
-
-  field("kpiForm").addEventListener("submit", async event => {
+  field("kpiForm").addEventListener("submit", event => {
     event.preventDefault();
-    reset("Loading KPIs...");
-    const request = version;
-    const id = person.value;
+    reset();
+    const sample = samplePeople[type.value].findIndex(row => row.id === person.value);
+    if (sample < 0) return;
     const half = field("kpiHalf").value;
     const month = field("kpiMonth").value;
-    field("kpiLoad").disabled = true;
     try {
       const {from, to} = reportingPeriod(month, half);
-      const data = await (type.value === "driver" ? driverData(id, from, to, half, month) : employeeData(id, from, to));
-      if (request !== version) return;
+      const data = (type.value === "driver" ? driverSample : employeeSample)(sample, from, to);
       const metrics = field("kpiMetrics");
       metrics.replaceChildren();
       for (const [label, value] of data.metrics) {
@@ -233,27 +178,13 @@ function initDashboardKpis(db) {
       field("kpiDailyEmpty").hidden = data.rows.length > 0;
       field("kpiDailyEmpty").textContent = "No daily records in this period.";
     } catch (error) {
-      if (request === version) reset("Could not load KPIs. " + error.message);
-    } finally {
-      if (request === version) field("kpiLoad").disabled = false;
+      reset(error.message);
     }
   });
 
   type.addEventListener("change", chooseType);
   for (const id of ["kpiPerson", "kpiMonth", "kpiHalf"]) field(id).addEventListener("change", () => reset());
-  getDocs(collection(db, "payrollEmployees")).then(snapshot => {
-    employees = snapshot.docs.map(record => ({id: String(record.data().employeeId || record.id), name: record.data().name || record.id}))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    if (type.value === "employee") options(employees, employees.length ? "Select an employee" : "No employees available");
-  }).catch(error => {
-    if (type.value === "employee") {
-      options([], "Employees unavailable");
-      reset("Could not load employees. " + error.message);
-    }
-  });
+  chooseType();
 }
 
-if (typeof document !== "undefined") {
-  const app = initializeApp({projectId: "driva-pwa", appId: "1:299138219722:web:623ff6b0a067ea822dfe33"});
-  initDashboardKpis(initializeFirestore(app, {}, "drver-task"));
-}
+if (typeof document !== "undefined") initDashboardKpis();

@@ -13,11 +13,12 @@
   </header>
   <nav class="tabs" aria-label="Payroll navigation"></nav>
   <main class="kpi-workspace">
+    <p class="kpi-demo">Demo data only. All employee, driver, and payroll figures on this page are sample records.</p>
     <form id="kpiForm" class="kpi-grid">
       <fieldset class="card kpi-controls">
         <legend>Person</legend>
         <div class="field"><label for="kpiType">View</label><select id="kpiType"><option value="employee">Employee</option><option value="driver">Driver</option></select></div>
-        <div class="field kpi-person"><label for="kpiPerson">Employee or driver</label><select id="kpiPerson" required><option value="">Loading employees...</option></select></div>
+        <div class="field kpi-person"><label for="kpiPerson">Employee or driver</label><select id="kpiPerson" required><option value="">Select a sample employee</option></select></div>
       </fieldset>
       <fieldset class="card kpi-controls">
         <legend>Reporting period</legend>
@@ -41,6 +42,6 @@
     </div>
   </main>
   <script type="module" src="./nav.js?v=13"></script>
-  <script type="module" src="./dashboard-kpis.js?v=2"></script>
+  <script type="module" src="./dashboard-kpis.js?v=3"></script>
 </body>
 </html>
