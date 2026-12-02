@@ -95,6 +95,8 @@ export function employeeSample(person, from, to) {
     ],
     headers: ["Date", "Attendance", "Late (min)", "Undertime (min)", "Overtime (hours)", "Worked hours"],
     rows: totals.daily,
+    ranking: {attendance: totals.attendanceRate, punctuality: totals.punctualityRate,
+      present: totals.present, late: totals.late, averageLate: totals.averageLateMinutes},
     chart: {
       categories: attendanceCategories,
       counts: {onTime: totals.present - totals.late, late: totals.late, absent: totals.absent, leave: totals.leave},
@@ -177,6 +179,9 @@ export function driverSample(person, from, to) {
     ],
     headers: ["Date", "Recorded", "Driver confirmed", "Payroll approved", "Discrepancy"],
     rows,
+    ranking: {efficiency: deliveryEfficiency(delivery), completed: totals.completed,
+      assigned: Object.values(delivery).reduce((total, count) => total + count, 0),
+      onTime: delivery.onTime, late: delivery.late, overdue: delivery.overdue},
     chart: {
       categories: deliveryCategories, counts: delivery, heading: "Three-day delivery target",
       rate: deliveryEfficiency(delivery), rateLabel: "Delivery efficiency",
@@ -240,6 +245,47 @@ function renderKpiChart(field, {counts, categories, heading, rate, rateLabel, no
   ring.style.background = segments.length ? "conic-gradient(" + segments.join(", ") + ")" : "#e5ebf1";
 }
 
+const rankingMetrics = {
+  employee: [["punctuality", "Punctuality rate"], ["attendance", "Attendance rate"]],
+  driver: [["efficiency", "Delivery efficiency"], ["completed", "Completed tasks"]]
+};
+
+export function rankSamples(type, metric, from, to) {
+  const sample = type === "driver" ? driverSample : employeeSample;
+  const rows = samplePeople[type].map((person, index) => ({
+    ...person, ...sample(index, from, to).ranking
+  }));
+  rows.sort((a, b) => (b[metric] ?? -Infinity) - (a[metric] ?? -Infinity) || a.name.localeCompare(b.name));
+  let rank = 0;
+  return rows.map((row, index) => {
+    const value = row[metric];
+    if (index === 0 || value !== rows[index - 1][metric]) rank = index + 1;
+    return {...row, rank: value == null ? null : rank};
+  });
+}
+
+function renderRankings(field, type, metric, from, to) {
+  const driver = type === "driver";
+  const head = field("kpiRankingHead");
+  const body = field("kpiRankingBody");
+  head.replaceChildren();
+  body.replaceChildren();
+  field("kpiRankingHeading").textContent = driver ? "Driver rankings" : "Attendance and punctuality rankings";
+  field("kpiRankingNote").textContent = "Ranked by " + rankingMetrics[type].find(([id]) => id === metric)[1].toLowerCase() +
+    ". Equal values share a rank.";
+  addCells(head.insertRow(), driver
+    ? ["Rank", "Driver", "Delivery efficiency", "Assigned", "On time", "Completed late", "Overdue", "Completed tasks"]
+    : ["Rank", "Employee", "Punctuality rate", "Attendance rate", "Days present", "Late arrivals", "Avg. minutes late"], true);
+  for (const row of rankSamples(type, metric, from, to)) {
+    const values = driver
+      ? [formatRate(row.efficiency), row.assigned, row.onTime, row.late, row.overdue, row.completed]
+      : [formatRate(row.punctuality), formatRate(row.attendance), row.present, row.late, row.averageLate ?? "\u2014"];
+    addCells(body.insertRow(), [row.rank ?? "\u2014", row.name + " (" + row.id + ")",
+      ...values.map(value => typeof value === "number" ? number.format(value) : value)]);
+  }
+  field("kpiRankings").hidden = false;
+}
+
 function initDashboardKpis() {
   const field = id => document.getElementById(id);
   const type = field("kpiType");
@@ -273,6 +319,7 @@ function initDashboardKpis() {
   }
   function reset(message = "") {
     field("kpiStatus").textContent = message;
+    field("kpiRankings").hidden = true;
     field("kpiMetrics").hidden = true;
     field("kpiDaily").hidden = true;
     field("kpiChart").hidden = true;
@@ -291,16 +338,23 @@ function initDashboardKpis() {
   function chooseType() {
     reset();
     options(samplePeople[type.value], "Select a sample " + type.value);
+    field("kpiRankMetric").replaceChildren(...rankingMetrics[type.value].map(([id, label]) => new Option(label, id)));
   }
 
   field("kpiForm").addEventListener("submit", event => {
     event.preventDefault();
     reset();
     const sample = samplePeople[type.value].findIndex(row => row.id === person.value);
-    if (sample < 0) return;
+    const rankings = field("kpiMode").value === "rankings";
+    if (!rankings && sample < 0) return;
     const period = field("kpiPeriod").value;
     try {
       const {from, to} = reportingPeriod(selectedMonth(period), period);
+      if (rankings) {
+        renderRankings(field, type.value, field("kpiRankMetric").value, from, to);
+        field("kpiStatus").textContent = from + " to " + to + ". Sample rankings.";
+        return;
+      }
       const data = (type.value === "driver" ? driverSample : employeeSample)(sample, from, to);
       const metrics = field("kpiMetrics");
       metrics.replaceChildren();
@@ -332,7 +386,21 @@ function initDashboardKpis() {
     }
   });
 
+  function updateMode() {
+    const rankings = field("kpiMode").value === "rankings";
+    field("kpiPersonField").hidden = rankings;
+    person.disabled = rankings;
+    field("kpiRankMetricField").hidden = !rankings;
+    field("kpiRankMetric").disabled = !rankings;
+    field("kpiIndividualResults").hidden = rankings;
+    field("kpiLoad").textContent = rankings ? "View rankings" : "View KPIs";
+    reset();
+  }
+
   type.addEventListener("change", chooseType);
+  field("kpiMode").addEventListener("change", updateMode);
+  field("kpiRankMetric").addEventListener("change", () => reset());
+  updateMode();
   field("kpiPeriod").addEventListener("change", updatePeriodFields);
   for (const id of ["kpiPerson", "kpiMonth", "kpiYear", "kpiQuarter", "kpiHalfYear"]) {
     field(id).addEventListener("change", () => reset());

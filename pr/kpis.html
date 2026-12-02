@@ -16,9 +16,11 @@
     <p class="kpi-demo">Demo data only. All employee, driver, and payroll figures on this page are sample records.</p>
     <form id="kpiForm" class="kpi-grid">
       <fieldset class="card kpi-controls">
-        <legend>Person</legend>
-        <div class="field"><label for="kpiType">View</label><select id="kpiType"><option value="employee">Employee</option><option value="driver">Driver</option></select></div>
-        <div class="field kpi-person"><label for="kpiPerson">Employee or driver</label><select id="kpiPerson" required><option value="">Select a sample employee</option></select></div>
+        <legend>KPI view</legend>
+        <div class="field"><label for="kpiMode">Display</label><select id="kpiMode"><option value="individual">Individual</option><option value="rankings">Rankings</option></select></div>
+        <div class="field"><label for="kpiType">Group</label><select id="kpiType"><option value="employee">Employee</option><option value="driver">Driver</option></select></div>
+        <div id="kpiPersonField" class="field kpi-person"><label for="kpiPerson">Employee or driver</label><select id="kpiPerson" required><option value="">Select a sample employee</option></select></div>
+        <div id="kpiRankMetricField" class="field" hidden><label for="kpiRankMetric">Rank by</label><select id="kpiRankMetric" disabled></select></div>
       </fieldset>
       <fieldset class="card kpi-controls">
         <legend>Reporting period</legend>
@@ -43,7 +45,7 @@
       </fieldset>
     </form>
     <p id="kpiStatus" class="kpi-status" role="status"></p>
-    <div class="kpi-grid kpi-results">
+    <div id="kpiIndividualResults" class="kpi-grid kpi-results">
       <section class="card table-card" aria-labelledby="kpiTotalsHeading">
         <div class="table-heading"><h2 id="kpiTotalsHeading">KPI totals</h2></div>
         <p class="empty" id="kpiTotalsEmpty">Select a person and period to view totals.</p>
@@ -64,8 +66,12 @@
         <div id="kpiDaily" class="kpi-daily table-wrap" hidden><table><thead id="kpiDailyHead"></thead><tbody id="kpiDailyBody"></tbody></table></div>
       </section>
     </div>
+    <section id="kpiRankings" class="card table-card kpi-results" aria-labelledby="kpiRankingHeading" hidden>
+      <div class="table-heading"><div><h2 id="kpiRankingHeading">Rankings</h2><p id="kpiRankingNote"></p></div></div>
+      <div class="table-wrap"><table><thead id="kpiRankingHead"></thead><tbody id="kpiRankingBody"></tbody></table></div>
+    </section>
   </main>
   <script type="module" src="./nav.js?v=13"></script>
-  <script type="module" src="./dashboard-kpis.js?v=8"></script>
+  <script type="module" src="./dashboard-kpis.js?v=9"></script>
 </body>
 </html>
