@@ -384,7 +384,7 @@ a.primary-link:hover { background: #0b548a; }
   .dashboard-header-actions, .kpi-back { margin-left: 0; }
 }
 
-.kpi-delivery { margin: 0; padding: 16px; border-top: 1px solid #e5ebf1; }
+.kpi-delivery { margin: 0; padding: 16px; border-bottom: 1px solid #e5ebf1; }
 .kpi-delivery h3 { margin: 0 0 5px; font-size: 16px; }
 .kpi-delivery figcaption p { margin: 0 0 14px; color: #526174; font-size: 13px; }
 .kpi-delivery-content { display: grid; grid-template-columns: minmax(140px, 168px) minmax(0, 1fr); align-items: center; gap: 16px; }

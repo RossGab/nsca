@@ -155,12 +155,23 @@ function addCells(row, values, heading = false) {
   }
 }
 
+export function deliveryEfficiency(counts) {
+  const accountable = counts.onTime + counts.late + counts.overdue;
+  return accountable ? counts.onTime / accountable * 100 : null;
+}
+
 function renderDeliveryChart(field, counts, cutoff) {
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   field("kpiDeliveryChart").hidden = false;
-  field("kpiDeliveryTotal").textContent = number.format(total);
-  field("kpiDeliveryNote").textContent = "Sample tickets assigned in this period, as of " + cutoff +
-    ". The 72-hour clock starts when each ticket is assigned.";
+  const efficiency = deliveryEfficiency(counts);
+  const value = efficiency === null ? "\u2014" : number.format(efficiency) + "%";
+  field("kpiDeliveryEfficiency").textContent = value;
+  field("kpiDeliveryRing").setAttribute("aria-hidden", "false");
+  field("kpiDeliveryRing").setAttribute("role", "img");
+  field("kpiDeliveryRing").setAttribute("aria-label", "Delivery efficiency: " +
+    (efficiency === null ? "unavailable" : value));
+  field("kpiDeliveryNote").textContent = number.format(total) + " sample tickets assigned in this period, as of " + cutoff +
+    ". The 72-hour clock starts at assignment.";
   const list = field("kpiDeliveryLegend");
   list.replaceChildren();
   const segments = [];

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Employee and driver KPIs</title>
-  <link rel="stylesheet" href="./styles.css?v=23">
+  <link rel="stylesheet" href="./styles.css?v=24">
 </head>
 <body>
   <header class="topbar">
@@ -32,16 +32,16 @@
       <section class="card table-card" aria-labelledby="kpiTotalsHeading">
         <div class="table-heading"><h2 id="kpiTotalsHeading">KPI totals</h2></div>
         <p class="empty" id="kpiTotalsEmpty">Select a person and period to view totals.</p>
-        <div id="kpiMetrics" class="kpi-metrics" hidden></div>
         <figure id="kpiDeliveryChart" class="kpi-delivery" hidden>
-          <figcaption><h3>Three-day delivery target</h3><p id="kpiDeliveryNote"></p></figcaption>
+          <figcaption><h3>Three-day delivery target</h3><p id="kpiDeliveryNote"></p><p>Efficiency is the share of completed or overdue tickets delivered within 72 hours. Open tickets still within target are excluded.</p></figcaption>
           <div class="kpi-delivery-content">
             <div id="kpiDeliveryRing" class="kpi-delivery-ring" aria-hidden="true">
-              <div><strong id="kpiDeliveryTotal"></strong><span>Tickets assigned</span></div>
+              <div><strong id="kpiDeliveryEfficiency"></strong><span>Delivery efficiency</span></div>
             </div>
             <ul id="kpiDeliveryLegend" class="kpi-delivery-legend" aria-label="Delivery status breakdown"></ul>
           </div>
         </figure>
+        <div id="kpiMetrics" class="kpi-metrics" hidden></div>
       </section>
       <section class="card table-card" aria-labelledby="kpiDailyHeading">
         <div class="table-heading"><h2 id="kpiDailyHeading">Daily breakdown</h2></div>
@@ -51,6 +51,6 @@
     </div>
   </main>
   <script type="module" src="./nav.js?v=13"></script>
-  <script type="module" src="./dashboard-kpis.js?v=4"></script>
+  <script type="module" src="./dashboard-kpis.js?v=5"></script>
 </body>
 </html>
