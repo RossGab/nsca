@@ -1,5 +1,13 @@
 /* The classic dashboard is unchanged unless its explicit opt-in is checked. */
 .admin-display-controls { display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
+.admin-switch { position:relative; min-height:38px; }
+.admin-switch > input[type="checkbox"] { position:absolute; left:4px; top:50%; transform:translateY(-50%); width:40px!important; height:24px!important; margin:0; padding:0; opacity:0; cursor:pointer; }
+.admin-switch-track { position:relative; width:40px; height:24px; flex:none; border-radius:999px; background:#78889d; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); transition:background .15s; pointer-events:none; }
+.admin-switch-track::before { content:''; position:absolute; width:18px; height:18px; top:3px; left:3px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0003; transition:transform .15s; }
+.admin-switch > input:checked + .admin-switch-track { background:#246ed2; }
+.admin-switch > input:checked + .admin-switch-track::before { transform:translateX(16px); }
+.admin-switch > input:focus-visible + .admin-switch-track { outline:3px solid #65b5ff; outline-offset:3px; }
+@media(prefers-reduced-motion:reduce) { .admin-switch-track,.admin-switch-track::before { transition:none; } }
 #adminLayoutSidebar, .layout-only { display:none; }
 html[data-admin-layout="new"] body { max-width:none; padding:18px 22px 18px 242px!important; font-family:Arial,Helvetica,sans-serif; }
 html[data-admin-layout="new"] #adminLayoutSidebar:not([hidden]) { display:flex; flex-direction:column; position:fixed; inset:0 auto 0 0; width:220px; padding:18px 12px; background:#112443; color:#eef4ff; overflow-y:auto; z-index:500; }

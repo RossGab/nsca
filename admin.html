@@ -453,7 +453,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.62</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.63</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -469,8 +469,8 @@ button {
       </div>
     </div>
     <div class="admin-display-controls">
-      <label class="admin-theme-control"><input id="adminThemeToggle" type="checkbox"> Dark mode</label>
-      <label class="admin-theme-control"><input id="adminLayoutToggle" type="checkbox" aria-controls="adminLayoutSidebar"> Try the new layout</label>
+      <label class="admin-theme-control admin-switch"><input id="adminThemeToggle" type="checkbox" role="switch"><span class="admin-switch-track" aria-hidden="true"></span><span>Dark mode</span></label>
+      <label class="admin-theme-control admin-switch"><input id="adminLayoutToggle" type="checkbox" role="switch" aria-controls="adminLayoutSidebar"><span class="admin-switch-track" aria-hidden="true"></span><span>Try the new layout</span></label>
     </div>
     <button class="app-danger-button" onclick="logout()">Logout</button>
   </div>
