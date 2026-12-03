@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Dashboard</title>
 <script src="./admin-dark-mode.js"></script>
+<script src="./admin-layout.js"></script>
 <!-- ===== LEAFLET (OPTION 2 MAP) ===== -->
 <link
   rel="stylesheet"
@@ -437,6 +438,7 @@ button {
 <link rel="stylesheet" href="./admin-theme.css">
 <link rel="stylesheet" href="./admin-dark-mode.css">
 <link rel="stylesheet" href="./admin-holiday.css">
+<link rel="stylesheet" href="./admin-layout.css">
 <script src="./admin-dialog.js?v=5"></script>
 </head>
 
@@ -451,7 +453,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.59</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.60</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -466,7 +468,10 @@ button {
         Read estimate will appear after synchronization.
       </div>
     </div>
-    <label class="admin-theme-control"><input id="adminThemeToggle" type="checkbox"> Dark mode</label>
+    <div class="admin-display-controls">
+      <label class="admin-theme-control"><input id="adminThemeToggle" type="checkbox"> Dark mode</label>
+      <label class="admin-theme-control"><input id="adminLayoutToggle" type="checkbox" aria-controls="adminLayoutSidebar"> Try the new layout</label>
+    </div>
     <button class="app-danger-button" onclick="logout()">Logout</button>
   </div>
 </header>
@@ -1819,6 +1824,7 @@ window.logout = function () {
 };
   
 window.refreshDashboard = function () {
+  window.AdminLayout?.updateCounts(window.__FIRESTORE_TASKS__ || []);
   if (!window.__FIRESTORE_TASKS__) {
     openCount.innerText = 0;
     doneCount.innerText = 0;
@@ -4177,6 +4183,8 @@ function renderAdminTasks(tasks) {
       details.style.display =
         details.style.display === "none" ? "block" : "none";
     };
+
+    window.AdminLayout?.addTaskSummary(div, t, () => header.click());
 
     taskList.appendChild(div);
   });

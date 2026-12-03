@@ -1,0 +1,78 @@
+﻿from pathlib import Path
+import re,json
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parent
+source=(root/'admin.html').read_text(encoding='utf-8')
+# Exercise the actual page markup and layout scripts without Firebase or any production data.
+source=re.sub(r'<script\b[^>]*>.*?</script>',lambda m:m.group(0) if re.search(r'src="\./(?:admin-dark-mode|admin-layout)\.js"',m.group(0)) else '',source,flags=re.S)
+source=re.sub(r'<link\b[^>]*href="https?[^>]*>','',source)
+source=source.replace('</head>','<style>#loadingScreen{display:none!important}</style></head>')
+with sync_playwright() as p:
+ browser=p.chromium.launch(channel='msedge',headless=True)
+ page=browser.new_page(viewport={'width':1600,'height':1100})
+ def route_handler(route):
+  from urllib.parse import urlparse,unquote
+  path=unquote(urlparse(route.request.url).path).lstrip('/') or 'admin.html'
+  file=root/path
+  if path=='admin.html': route.fulfill(status=200,content_type='text/html',body=source)
+  elif file.is_file() and file.resolve().is_relative_to(root.resolve()): route.fulfill(path=str(file))
+  else: route.fulfill(status=404,body='')
+ page.route('**/*',route_handler)
+ page.goto('https://layout.test/admin.html',wait_until='networkidle')
+ assert page.locator('html').get_attribute('data-admin-layout')=='classic'
+ assert not page.locator('#adminLayoutSidebar').is_visible()
+ assert page.locator('.actions button').first.is_visible()
+ toggle=page.locator('#adminLayoutToggle')
+ assert toggle.bounding_box()['y']>page.locator('#adminThemeToggle').bounding_box()['y']
+ page.evaluate('''() => {
+  window.calls=[];
+  for(const name of ['showAllOpenTasks','showCompletedTasks','showTaskSearch','toggleLiveMap','showDriverTaskSummary','openReport','openAdminBAScope']) window[name]=()=>calls.push(name);
+  const taskList=document.getElementById('taskList'); taskList.innerHTML='';
+  const task={_key:'TASK_EXAMPLE_126',CUSTOMERNAME:'JOSIE CUEVAS',driverId:'OSMENIO LEGASPE',BA:'MMS CRS',JOBTYPE:'DWOLRES',METERNUMBER:'1518660821',status:'PENDING'};
+  const card=document.createElement('div');card.className='task pending';
+  card.innerHTML='<div class="task-header">Original task card</div><div class="task-details" style="display:none"><input value="Draft answer"><button>Existing action</button></div>';
+  AdminLayout.addTaskSummary(card,task,()=>{const d=card.querySelector('.task-details');d.style.display=d.style.display==='none'?'block':'none';});
+  taskList.append(card);
+  window.__FIRESTORE_TASKS__=[task,{status:'PENDING',workStatus:'fordownload'},{status:'COMPLETED'}];
+  AdminLayout.updateCounts(window.__FIRESTORE_TASKS__);
+ }''')
+ toggle.check()
+ assert page.locator('#adminLayoutSidebar').is_visible()
+ assert not page.locator('.actions .assign').first.is_visible()
+ assert page.locator('#dataSourceStatusBtn').is_visible()
+ assert page.locator('#layoutDownloadCount').inner_text()=='1'
+ assert page.locator('#layoutPendingCount').inner_text()=='1'
+ assert page.locator('#layoutTotalCount').inner_text()=='3'
+ assert page.locator('.layout-task-summary').is_visible()
+ page.locator('.layout-view-task').click()
+ assert page.locator('.task-details').is_visible()
+ page.locator('.task-details input').fill('Keep this unsaved draft')
+ page.locator('#adminLayoutSidebar').get_by_role('button',name='Task search',exact=True).click()
+ assert page.evaluate('calls')==['showTaskSearch']
+ page.locator('#adminThemeToggle').check()
+ assert page.locator('html').get_attribute('data-admin-theme')=='dark'
+ toggle.uncheck()
+ assert page.locator('.task-header').is_visible()
+ assert not page.locator('.layout-task-summary').is_visible()
+ assert page.locator('.task-details input').input_value()=='Keep this unsaved draft'
+ assert page.locator('.task-details').is_visible()
+ assert page.locator('.actions .assign').first.is_visible()
+ toggle.check()
+ assert page.locator('.task-details input').input_value()=='Keep this unsaved draft'
+ page.reload(wait_until='networkidle')
+ assert page.locator('#adminLayoutToggle').is_checked()
+ assert page.locator('html').get_attribute('data-admin-theme')=='dark'
+ for width in [1024,760,390]:
+  page.set_viewport_size({'width':width,'height':900})
+  assert page.locator('#adminLayoutToggle').is_visible()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),f'Horizontal overflow at {width}'
+ page.locator('#adminLayoutSidebar .layout-menu').click()
+ assert page.locator('#adminLayoutNavigation').is_visible()
+ page.locator('#adminLayoutSidebar .layout-menu').click()
+ assert not page.locator('#adminLayoutNavigation').is_visible()
+ page.locator('#adminLayoutToggle').uncheck()
+ page.reload(wait_until='networkidle')
+ assert not page.locator('#adminLayoutToggle').is_checked()
+ assert not page.locator('#adminLayoutSidebar').is_visible()
+ browser.close()
+print('PASS: default classic, toggle placement, navigation forwarding, counts, shared detail editor/draft preservation, dark mode, persisted choice, and responsive layouts.')
