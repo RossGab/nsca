@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v63-task-calendar";
+const CACHE_VERSION = "v64-assigned-meter-number";
 const CACHE_NAME = `field-task-app-${CACHE_VERSION}`;
 
 const BASE_PATH = "/nsca/";

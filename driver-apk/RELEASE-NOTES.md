@@ -1,5 +1,3 @@
-# APK 1.0.422
+# APK 1.0.423
 
-- Take photos inside the Driver app without switching to the phone's camera app.
-- Review, retake, or confirm your photo before saving it to the task.
-- Camera photos use a limited size to reduce memory use. Photo recovery remains available if the app restarts.
+- Task cards and meter searches now use the assigned meter number, keeping it separate from delivery-form answers.
