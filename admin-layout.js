@@ -6,6 +6,7 @@
   try { enabled = localStorage.getItem(key) === 'new'; } catch {}
   root.dataset.adminLayout = enabled ? 'new' : 'classic';
   let ready = false;
+  let refreshFilters = () => {};
 
   function apply(value, persist = false) {
     enabled = value;
@@ -31,13 +32,33 @@
       ['Driver payroll confirmation', 'driver_payroll/index.html']]],
     ['Administration', [['Admin BA scope', 'openAdminBAScope']]]
   ];
+  // Local SVGs avoid icon-font downloads and missing-character square glyphs.
+  const icons = {
+    showAllOpenTasks: '<path d="M3 7h6l2 2h10v11H3z"/><path d="M3 7V4h6l2 3"/>',
+    showCompletedTasks: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>',
+    'assign.html': '<path d="M9 5H5v16h14V5h-4"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M8 12h8m-8 4h5"/>',
+    showTaskSearch: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+    toggleLiveMap: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',
+    showDriverTaskSummary: '<path d="M4 21V11h4v10m4 0V3h4v18m4 0v-7h3v7M2 21h21"/>',
+    'add-driver.html': '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m4-13v8m-4-4h8"/>',
+    'config.html': '<path d="m9 3 1-2h4l1 2 3 2 2 1v4l-2 1v3l2 1v4l-3 1-2 2h-4l-1-2-3-2-2-1v-4l2-1V8L3 7V3l3-1z" transform="translate(2 2) scale(.82)"/><circle cx="12" cy="12" r="3"/>',
+    openReport: '<path d="M4 3v18h17M9 17v-5m5 5V7m5 10v-8"/>',
+    'upload-task.html': '<path d="M5 16v5h14v-5M12 16V3m-5 5 5-5 5 5"/>',
+    'driver_payroll/index.html': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-6 5h6"/><circle cx="16" cy="14" r=".6"/>',
+    openAdminBAScope: '<path d="m12 3 10 5-10 5L2 8zm-9 10 9 5 9-5m-18 5 9 5 9-5"/>'
+  };
+  function navigationIcon(name) {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    for (const [attribute,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'})) icon.setAttribute(attribute,value);
+    icon.classList.add('layout-nav-icon'); icon.innerHTML = icons[name]; return icon;
+  }
   document.addEventListener('DOMContentLoaded', () => {
     const actions = document.querySelector('.actions');
     if (!actions || !document.getElementById('adminLayoutToggle')) return;
     const sidebar = document.createElement('aside');
     sidebar.id = 'adminLayoutSidebar'; sidebar.hidden = true;
     const brand = document.createElement('div'); brand.className = 'layout-brand';
-    brand.innerHTML = '<strong>NSCA</strong><span>Task administration</span>';
+    brand.innerHTML = '<img class="layout-company-logo" src="./logo.jpg" alt="NSCA company logo"><div class="layout-brand-copy"><strong>NSCA</strong><span>Task administration</span></div>';
     sidebar.appendChild(brand);
     const nav = document.createElement('nav'); nav.setAttribute('aria-label', 'Administration');
     nav.id = 'adminLayoutNavigation';
@@ -56,8 +77,7 @@
         const original = originals.find(button => (button.getAttribute('onclick') || '').includes(match));
         if (!original) continue;
         const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
-        const indicator = document.createElement('span'); indicator.className = 'layout-nav-mark'; indicator.setAttribute('aria-hidden','true');
-        button.prepend(indicator);
+        button.prepend(navigationIcon(match));
         button.addEventListener('click', () => {
           if (original.disabled) return;
           // Forward to the existing action; do not introduce another data-loading path.
@@ -70,6 +90,24 @@
       nav.appendChild(section);
     }
     sidebar.appendChild(nav); document.body.prepend(sidebar);
+    const filters = document.getElementById('baFilters');
+    if (filters) {
+      const content = document.createElement('div'); content.className = 'layout-filter-content'; content.id = 'adminLayoutFilterContent';
+      while (filters.firstChild) content.appendChild(filters.firstChild);
+      const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'layout-filter-toggle layout-only';
+      toggle.setAttribute('aria-controls',content.id); toggle.setAttribute('aria-expanded','false');
+      const label = () => {
+        const count = content.querySelectorAll('input[type="checkbox"]:checked').length;
+        toggle.textContent = `Filters${count ? ` · ${count} selected` : ' · All loaded tasks'} — ${filters.dataset.expanded === 'true' ? 'Hide' : 'Show'} filters`;
+      };
+      toggle.addEventListener('click', () => {
+        const expanded = filters.dataset.expanded !== 'true';
+        filters.dataset.expanded = String(expanded); toggle.setAttribute('aria-expanded',String(expanded)); label();
+      });
+      content.addEventListener('change',label);
+      refreshFilters = label;
+      filters.append(toggle,content); label();
+    }
     const dashboard = document.querySelector('.dashboard');
     if (dashboard) {
       for (const [id, label, cls] of [
@@ -134,5 +172,5 @@
     });
     summary.appendChild(button); container.prepend(summary);
   }
-  window.AdminLayout = {updateCounts,addTaskSummary};
+  window.AdminLayout = {updateCounts,addTaskSummary,refreshFilters: () => refreshFilters()};
 })();

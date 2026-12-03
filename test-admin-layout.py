@@ -38,8 +38,27 @@ with sync_playwright() as p:
  }''')
  toggle.check()
  assert page.locator('#adminLayoutSidebar').is_visible()
+ assert page.locator('.layout-company-logo').is_visible()
+ assert page.locator('.layout-company-logo').evaluate('(image)=>image.complete && image.naturalWidth>0')
+ assert page.locator('#adminLayoutNavigation button').count()==page.locator('#adminLayoutNavigation button svg').count()
+ assert page.locator('.layout-nav-mark').count()==0
+ assert page.locator('.admin-holiday-tree').is_visible()
+ assert page.locator('.admin-holiday-trim').is_visible()
+ assert page.locator('.admin-holiday-header').evaluate('(header)=>getComputedStyle(header,"::before").display')!='none'
+ assert page.locator('.app-brand').bounding_box()['y']>=page.locator('.app-header').bounding_box()['y']+28
  assert not page.locator('.actions .assign').first.is_visible()
  assert page.locator('#dataSourceStatusBtn').is_visible()
+ # Sync notifications replace className at runtime; the button must remain visible.
+ page.evaluate("document.getElementById('dataSourceStatusBtn').className='snapshot-btn data-fresh'")
+ assert page.locator('#dataSourceStatusBtn').is_visible()
+ page.evaluate("document.getElementById('baFilters').style.display='block'")
+ assert not page.locator('.layout-filter-content').is_visible()
+ page.locator('.layout-filter-toggle').click()
+ assert page.locator('.layout-filter-content').is_visible()
+ page.locator('.layout-filter-toggle').click()
+ assert not page.locator('.layout-filter-content').is_visible()
+ page.set_viewport_size({'width':1440,'height':768})
+ assert page.locator('#adminLayoutSidebar').evaluate('(e)=>e.scrollHeight<=e.clientHeight+1'), 'Sidebar should fit a typical desktop height'
  assert page.locator('#layoutDownloadCount').inner_text()=='1'
  assert page.locator('#layoutPendingCount').inner_text()=='1'
  assert page.locator('#layoutTotalCount').inner_text()=='3'
@@ -53,6 +72,7 @@ with sync_playwright() as p:
  assert page.locator('html').get_attribute('data-admin-theme')=='dark'
  toggle.uncheck()
  assert page.locator('.task-header').is_visible()
+ assert page.locator('.layout-filter-content').is_visible()
  assert not page.locator('.layout-task-summary').is_visible()
  assert page.locator('.task-details input').input_value()=='Keep this unsaved draft'
  assert page.locator('.task-details').is_visible()

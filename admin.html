@@ -453,7 +453,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.60</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.62</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -1335,6 +1335,7 @@ searchBox.addEventListener("input", e => {
     `input[name="taskFilterMode"][value="${TASK_FILTER_MODE}"]`
   );
   if (activeMode) activeMode.checked = true;
+  window.AdminLayout?.refreshFilters();
 }
 
 window.setTaskFilterMode = function(mode) {
@@ -3953,7 +3954,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     ${driverSummaryViewSwitcher()}
     <section class="summary-chart-card">
       <h3>Completed Tasks by Hour</h3>
-      <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} ? Completed by date and hour in Philippine time. Newest dates first; ranges over five days combine the fifth day and older selected dates. Tasks are loaded by assigned date.</p>
+      <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Completed by date and hour in Philippine time. Newest dates first; ranges over five days combine the fifth day and older selected dates. Tasks are loaded by assigned date.</p>
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
       <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly completions by date. Scroll horizontally for all hours.">
       <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,completion.groups.length*24*28)}px">
@@ -3961,7 +3962,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
           <div class="completion-bars">${completion.groups.map((group,index)=>{
             const count=group.counts[hour];
             const height=completion.max ? (count ? Math.max(3,count/completion.max*155) : 0) : 0;
-            return `<div class="completion-column" title="${escapeAdminHtml(group.label)} ? ${String(hour).padStart(2,'0')}:00?${String(hour).padStart(2,'0')}:59 ? ${count} completed" tabindex="0">
+            return `<div class="completion-column" title="${escapeAdminHtml(group.label)} | ${String(hour).padStart(2,'0')}:00-${String(hour).padStart(2,'0')}:59 | ${count} completed" tabindex="0">
               <span class="transfer-count">${count||''}</span><span class="transfer-bar" style="height:${height}px;background:${colors[index]}"></span></div>`;
           }).join('')}</div><span class="transfer-label">${String(hour).padStart(2,'0')}${hour===currentHour ? ' · Now' : ''}</span></div>`).join('')}
       </div></div>
