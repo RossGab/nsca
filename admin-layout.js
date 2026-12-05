@@ -152,7 +152,14 @@
     const customer = document.createElement('div'); customer.className = 'layout-task-customer';
     const name = document.createElement('strong'); name.textContent = task.CUSTOMERNAME || 'Unnamed customer';
     const id = document.createElement('small'); id.textContent = task._key || '';
-    customer.append(name,id); summary.appendChild(customer);
+    const assigned = document.createElement('small'); assigned.className = 'layout-task-date';
+    const dateKey = String(task.assignedDate || '').trim();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? new Date(dateKey+'T00:00:00Z') : null;
+    const valid = date && Number.isFinite(+date) && date.toISOString().slice(0,10) === dateKey;
+    assigned.textContent = 'Assigned: ' + (valid
+      ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)
+      : 'Not recorded');
+    customer.append(name,id,assigned); summary.appendChild(customer);
     for (const [label,value] of [['Driver',task.driverId],['BA',task.BA],['Job type',task.JOBTYPE],['Meter number',task.METERNUMBER]]) {
       const cell = document.createElement('div'); cell.className = 'layout-task-cell';
       const caption = document.createElement('small'); caption.textContent = label;

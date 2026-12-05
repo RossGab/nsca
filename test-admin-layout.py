@@ -28,7 +28,7 @@ with sync_playwright() as p:
   window.calls=[];
   for(const name of ['showAllOpenTasks','showCompletedTasks','showTaskSearch','toggleLiveMap','showDriverTaskSummary','openReport','openAdminBAScope']) window[name]=()=>calls.push(name);
   const taskList=document.getElementById('taskList'); taskList.innerHTML='';
-  const task={_key:'TASK_EXAMPLE_126',CUSTOMERNAME:'JOSIE CUEVAS',driverId:'OSMENIO LEGASPE',BA:'MMS CRS',JOBTYPE:'DWOLRES',METERNUMBER:'1518660821',status:'PENDING'};
+  const task={_key:'TASK_EXAMPLE_126',assignedDate:'2026-12-05',CUSTOMERNAME:'JOSIE CUEVAS',driverId:'OSMENIO LEGASPE',BA:'MMS CRS',JOBTYPE:'DWOLRES',METERNUMBER:'1518660821',status:'PENDING'};
   const card=document.createElement('div');card.className='task pending';
   card.innerHTML='<div class="task-header">Original task card</div><div class="task-details" style="display:none"><input value="Draft answer"><button>Existing action</button></div>';
   AdminLayout.addTaskSummary(card,task,()=>{const d=card.querySelector('.task-details');d.style.display=d.style.display==='none'?'block':'none';});
@@ -63,6 +63,7 @@ with sync_playwright() as p:
  assert page.locator('#layoutPendingCount').inner_text()=='1'
  assert page.locator('#layoutTotalCount').inner_text()=='3'
  assert page.locator('.layout-task-summary').is_visible()
+ assert page.locator('.layout-task-date').inner_text()=='Assigned: 05 Dec 2026'
  page.locator('.layout-view-task').click()
  assert page.locator('.task-details').is_visible()
  page.locator('.task-details input').fill('Keep this unsaved draft')
