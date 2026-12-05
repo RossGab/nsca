@@ -1,7 +1,7 @@
 #appVersion.driver-profile-header { display:flex; align-items:center; gap:9px; }
-.driver-profile-identity { min-width:0; overflow-wrap:anywhere; }
-button.driver-profile-avatar { width:38px; height:38px; flex:0 0 38px; padding:0; margin:0; overflow:hidden; border:2px solid #ffffffb3; border-radius:50%; background:#e6f0e8; color:#215333; font:bold 14px Arial,sans-serif; cursor:pointer; }
-.driver-profile-avatar img,.driver-profile-preview img { width:100%; height:100%; object-fit:cover; display:block; }
+.driver-profile-identity { min-width:0; overflow-wrap:anywhere; white-space:pre-line; }
+button.driver-profile-avatar { box-sizing:border-box; width:50px; height:50px; flex:0 0 50px; padding:0; margin:0; overflow:hidden; border:2px solid #ffffffb3; border-radius:50%; background:#e6f0e8; color:#215333; font:bold 16px/1 Arial,sans-serif; cursor:pointer; }
+.driver-profile-avatar img,.driver-profile-preview img { width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0; object-fit:cover; object-position:center; display:block; }
 .driver-profile-avatar:focus-visible { outline:3px solid #ffd56b; outline-offset:2px; }
 body.sync-active .driver-profile-avatar { pointer-events:none; opacity:.6; }
 .driver-profile-dialog { width:min(390px,calc(100vw - 28px)); max-height:85vh; box-sizing:border-box; overflow:auto; border:1px solid #cfdbd3; border-radius:14px; padding:20px; color:#172b24; background:#fff; font:14px/1.5 Arial,sans-serif; }
@@ -25,3 +25,9 @@ body.sync-active .driver-profile-avatar { pointer-events:none; opacity:.6; }
 .driver-profile-crop-controls input[type="range"] { display:block; width:100%; min-height:36px; margin:4px 0; accent-color:#246b42; }
 .driver-profile-crop-controls button { min-height:40px; }
 .driver-profile-dialog .driver-profile-adjust { display:block; width:100%; margin-top:10px; }
+.driver-profile-dialog .driver-profile-adjust[hidden] { display:none; }
+/* Keep the treetop strip above the content, and only the reindeer below it.
+   The full background used to repeat its lights when the profile made the header taller. */
+.driver-profile-web .driver-holiday-copy { background-image:none; }
+.driver-profile-web .driver-holiday-copy::after { content:''; position:absolute; bottom:0; right:0; width:246px; height:56px; border-radius:0 0 10px 0; background:linear-gradient(to right,#032b17,transparent 25%),url('./driver-holiday-header.png') right bottom / 246px 82px no-repeat; -webkit-mask-image:linear-gradient(to bottom,transparent,#000 4px); mask-image:linear-gradient(to bottom,transparent,#000 4px); pointer-events:none; z-index:-1; }
+@media(max-width:340px) { button.driver-profile-avatar { width:44px; height:44px; flex-basis:44px; } }
