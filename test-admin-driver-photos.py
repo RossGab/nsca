@@ -2,14 +2,14 @@
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parent
 html='''<!doctype html><html><head><link rel="stylesheet" href="/admin-theme.css"><link rel="stylesheet" href="/admin-driver-photos.css"></head><body>
-<section id="summary"><div id="one"></div><div id="empty"></div><div id="invalid"></div><div id="broken"></div></section><section id="usage"><div id="two"></div></section>
+<section id="summary"><div id="one"></div><div id="empty"></div><div id="invalid"></div><div id="broken"></div></section><section id="usage"><div id="two"></div></section><div id="graph" class="workload-driver"></div>
 <dialog id="completed"><div id="three"></div><form method="dialog"><button>Close list</button></form></dialog>
 <script type="module">
 import {createAdminDriverPhotos} from '/admin-driver-photos.js';
 window.url='https://firebasestorage.googleapis.com/v0/b/test.appspot.com/o/driver-profiles%2Fa%2Fphoto.jpg?alt=media';
 window.drivers={a:{driverCode:'DRIVER_A',name:'Alice Example',profilePhotoURL:url},b:{name:'Bob Example'},c:{name:'Bad Link',profilePhotoURL:'https://untrusted.example/track.jpg'},d:{name:'Broken Photo',profilePhotoURL:url.replace('photo.jpg','missing.jpg')}};
 window.photos=createAdminDriverPhotos({getDrivers:()=>drivers,bucket:'test.appspot.com'});
-photos.mount(document.getElementById('one'),'driver_a');photos.mount(document.getElementById('two'),'DRIVER_A',{showName:true});photos.mount(document.getElementById('three'),'DRIVER_A');photos.mount(document.getElementById('empty'),'b');photos.mount(document.getElementById('invalid'),'c');photos.mount(document.getElementById('broken'),'d');
+photos.mount(document.getElementById('one'),'driver_a');photos.mount(document.getElementById('two'),'DRIVER_A',{showName:true});photos.mount(document.getElementById('three'),'DRIVER_A');photos.mount(document.getElementById('graph'),'DRIVER_A');photos.mount(document.getElementById('empty'),'b');photos.mount(document.getElementById('invalid'),'c');photos.mount(document.getElementById('broken'),'d');
 </script></body></html>'''
 with sync_playwright() as p:
  browser=p.chromium.launch(channel='msedge',headless=True)
@@ -31,6 +31,10 @@ with sync_playwright() as p:
  assert not any('untrusted.example' in request for request in requests)
  assert page.locator('#broken button').is_disabled()
  assert 'Alice Example' in page.locator('#two').inner_text()
+ graph=page.locator('#graph button').bounding_box();assert graph['width']==graph['height']==30
+ page.locator('#graph button').click()
+ assert page.locator('.admin-driver-photo-dialog').is_visible()
+ page.get_by_role('button',name='Close photo',exact=True).click()
  button=page.locator('#one button');button.focus();page.keyboard.press('Enter')
  dialog=page.locator('.admin-driver-photo-dialog');assert dialog.is_visible()
  assert 'Alice Example' in dialog.inner_text()

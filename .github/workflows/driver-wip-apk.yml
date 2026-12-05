@@ -15,6 +15,8 @@ on:
       - 'driver-app-usage.js'
       - 'driver-local-submit.js'
       - 'driver-task-calendar.js'
+      - 'driver-profile.js'
+      - 'driver-profile.css'
       - 'admin-dialog.js'
       - 'admin-dark-mode.js'
       - 'admin-dark-mode.css'

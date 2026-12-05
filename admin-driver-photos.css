@@ -15,3 +15,8 @@ button.admin-driver-avatar:disabled { cursor:default; opacity:1; }
 .admin-driver-photo-image img { display:block; width:100%; height:auto; margin:0; border-radius:8px; }
 .admin-driver-photo-message { font-size:12px; color:var(--nsca-muted); }
 html[data-admin-theme="dark"] .admin-driver-avatar { background:#29415a; color:#c9e5ff; }
+.workload-driver .admin-driver-identity { gap:8px; }
+.workload-driver .admin-driver-name { white-space:normal; overflow-wrap:anywhere; }
+.workload-driver .admin-driver-avatar { width:30px; height:30px; min-width:30px; flex-basis:30px; font-size:10px; }
+.workload-driver { padding:3px; }
+@media(max-width:650px) { .workload-driver .admin-driver-identity { gap:5px; }.workload-driver .admin-driver-name { font-size:11px; } }

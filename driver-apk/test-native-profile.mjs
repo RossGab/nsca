@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const code=(await readFile(new URL('./native-profile.mjs',import.meta.url),'utf8')).replace(/^import[^\n]+\n/,'').replace('export async function','async function');
+let result={path:'/cache/driver-profile.jpg'},fail=false;
+const choices=[],released=[];
+const context={Blob,registerPlugin:()=>({choose:async options=>{choices.push(options);return result;},release:async options=>{released.push(options.path);}}),Capacitor:{convertFileSrc:path=>'https://localhost/_capacitor_file_'+path},fetch:async()=>{if(fail) throw Error('Read failure');return {ok:true,blob:async()=>new Blob(['profile photo'],{type:'image/jpeg'})};}};
+vm.createContext(context);vm.runInContext(code+'\nglobalThis.pick=pickNativeProfilePhoto;',context);
+assert.equal((await context.pick('camera')).type,'image/jpeg');assert.equal(choices[0].camera,true);assert.equal(released.length,1);
+await context.pick('gallery');assert.equal(choices[1].camera,false);assert.equal(released.length,2);
+result={cancelled:true};assert.equal(await context.pick('camera'),null);assert.equal(released.length,2);
+result={path:'/cache/driver-profile.jpg'};fail=true;await assert.rejects(context.pick('gallery'));assert.equal(released.length,3);
+const html=await readFile(new URL('./www/index.html',import.meta.url),'utf8');
+assert(html.includes('driver-profile.css'));assert(html.includes('driver-profile-web'));
+console.log('PASS: native profile camera/gallery selection, cancellation, temporary-file release on success/failure, and packaged profile assets.');

@@ -6,7 +6,7 @@ html='''<!doctype html><html><head><style>body{font-family:Arial;background:#f4f
 import {createDriverProfile} from '/driver-profile.js';
 const id=new URL(location.href).searchParams.get('id') || 'TEST DRIVER';
 window.state={reads:0,saves:0,fail:false,busy:false,hold:false};
-window.profile=createDriverProfile({driverId:id,header:document.getElementById('appVersion'),bucket:'test.appspot.com',isBusy:()=>state.busy,
+window.profile=createDriverProfile({driverId:id,header:document.getElementById('appVersion'),bucket:'test.appspot.com',historyBack:new URL(location.href).searchParams.has('native'),pickPhoto:new URL(location.href).searchParams.has('native') ? async source=>{state.sources=(state.sources||[]).concat(source);return window.nativeFile || null;} : null,isBusy:()=>state.busy,
 readProfile:async()=>{state.reads++;return null;},saveProfile:async blob=>{state.saves++;state.blob=blob;state.type=blob.type;state.bytes=blob.size;if(state.hold) await new Promise(r=>window.finishSave=r);if(state.fail)throw new Error('Offline');return {url:'https://firebasestorage.googleapis.com/v0/b/test.appspot.com/o/driver-profiles%2Ftest%2F'+state.saves+'.jpg?alt=media'};}});
 </script></body></html>'''
 with sync_playwright() as p:
@@ -102,5 +102,28 @@ with sync_playwright() as p:
  assert page.locator('.driver-profile-avatar').inner_text()=='OD'
  assert page.locator('.driver-profile-avatar img').count()==0
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+ context.set_offline(False)
+ page.goto('https://profile.test/test.html?id=NATIVE&native=1',wait_until='networkidle')
+ page.wait_for_function('window.profile && state.reads===1')
+ page.evaluate("data=>{window.nativeFile=new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/png'});}",data)
+ page.locator('.driver-profile-avatar').click()
+ dialog.get_by_role('button',name='Choose from gallery',exact=True).click()
+ page.get_by_text('Check your photo, then save it.',exact=True).wait_for()
+ assert page.evaluate('state.sources')==['gallery']
+ page.go_back();assert not dialog.is_visible()
+ assert page.evaluate('state.saves')==0
+ page.locator('.driver-profile-avatar').click()
+ dialog.get_by_role('button',name='Take photo',exact=True).click()
+ page.get_by_text('Check your photo, then save it.',exact=True).wait_for()
+ assert page.evaluate('state.sources')==['gallery','camera']
+ page.evaluate('state.hold=true')
+ dialog.get_by_role('button',name='Save profile photo',exact=True).click()
+ page.wait_for_function("typeof window.finishSave==='function'")
+ page.go_back();assert dialog.is_visible()
+ assert dialog.get_by_role('button',name='Cancel',exact=True).is_disabled()
+ page.evaluate('finishSave()')
+ page.get_by_text('Profile photo saved. It is also available offline on this phone.',exact=True).wait_for()
+ dialog.get_by_role('button',name='Done',exact=True).click()
+ assert not dialog.is_visible()
  browser.close()
 print('PASS: drag/zoom/reset/keyboard crop, matching saved JPEG, adjust saved photo, preview/cancel, upload failure/save lock, offline cache and Driver ID isolation.')

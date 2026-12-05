@@ -58,7 +58,7 @@ export async function prepareProfilePhoto(file) {
   finally {image.close?.();}
 }
 
-export function createDriverProfile({driverId,header,readProfile,saveProfile,isBusy=()=>false,bucket}) {
+export function createDriverProfile({driverId,header,readProfile,saveProfile,isBusy=()=>false,bucket,pickPhoto=null,historyBack=false}) {
   let currentURL=null,currentBlob=null,selected=null,busy=false,generation=0,dialogEpoch=0,drag=null;
   const avatar=document.createElement('button'); avatar.type='button'; avatar.className='driver-profile-avatar';
   avatar.setAttribute('aria-label','View or change profile photo'); avatar.title='Profile photo';
@@ -103,12 +103,23 @@ export function createDriverProfile({driverId,header,readProfile,saveProfile,isB
     clearSelection(); dialogEpoch++; paint(preview,currentURL);
     status.textContent=navigator.onLine ? 'Only your profile photo will change. Task photos stay unchanged.' : 'Your saved photo is available offline. Connect to the internet to change it.';
     lock(false); dialog.showModal();
+    if(historyBack) history.pushState({...history.state,driverProfileOpen:true},'');
   }
   avatar.addEventListener('click',open);
-  dialog.querySelector('[data-profile-camera]').addEventListener('click',()=>{input.setAttribute('capture','user');input.click();});
-  dialog.querySelector('[data-profile-gallery]').addEventListener('click',()=>{input.removeAttribute('capture');input.click();});
-  input.addEventListener('change',async()=> {
-    const file=input.files?.[0]; if(!file || busy) return;
+  async function choosePhoto(source) {
+    if(busy) return;
+    if(!pickPhoto) {
+      if(source==='camera') input.setAttribute('capture','user');else input.removeAttribute('capture');
+      input.click();return;
+    }
+    lock(true);status.textContent='Opening profile photo…';
+    try {const file=await pickPhoto(source);if(file) await prepareSelection(file);else status.textContent='No photo selected.';}
+    catch(error) {status.textContent=error.message || 'Unable to choose a profile photo. Your tasks are unchanged.';}
+    finally {lock(false);}
+  }
+  dialog.querySelector('[data-profile-camera]').addEventListener('click',()=>choosePhoto('camera'));
+  dialog.querySelector('[data-profile-gallery]').addEventListener('click',()=>choosePhoto('gallery'));
+  async function prepareSelection(file) {
     const epoch=dialogEpoch; lock(true); status.textContent='Preparing your photo…';
     try {
       const image=await loadProfileImage(file);
@@ -116,7 +127,8 @@ export function createDriverProfile({driverId,header,readProfile,saveProfile,isB
       startCrop(image); status.textContent='Check your photo, then save it.';
     } catch(error) { status.textContent=error.message || 'Unable to open that photo. Try another photo.'; }
     finally { lock(false); input.value=''; }
-  });
+  }
+  input.addEventListener('change',()=>{const file=input.files?.[0];if(file && !busy) void prepareSelection(file);});
   function redraw() {
     if(!selected || !cropCanvas) return;
     drawCrop(cropCanvas,selected);
@@ -184,7 +196,14 @@ export function createDriverProfile({driverId,header,readProfile,saveProfile,isB
   });
   cancel.addEventListener('click',()=>{if(!busy) dialog.close();});
   dialog.addEventListener('cancel',event=>{if(busy) event.preventDefault();});
-  dialog.addEventListener('close',()=>{dialogEpoch++;clearSelection();paint(preview,null);cancel.textContent='Cancel';});
+  dialog.addEventListener('close',()=>{
+    dialogEpoch++;clearSelection();paint(preview,null);cancel.textContent='Cancel';
+    if(historyBack && history.state?.driverProfileOpen) history.back();
+  });
+  if(historyBack) window.addEventListener('popstate',()=>{
+    if(!dialog.open || history.state?.driverProfileOpen) return;
+    if(busy) history.pushState({...history.state,driverProfileOpen:true},'');else dialog.close();
+  });
   window.addEventListener('online',()=>{if(dialog.open && !busy) lock(false);});
   window.addEventListener('offline',()=>{if(dialog.open && !busy) lock(false);});
   paint(avatar,null);

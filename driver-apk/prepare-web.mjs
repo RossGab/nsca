@@ -12,7 +12,7 @@ const root = path.dirname(base);
 const web = path.join(base, 'www');
 await mkdir(web, { recursive: true });
 const files = ['admin-dialog.js', 'storage-diagnostics.js', 'driver-health-wip.js', 'driver-camera.js', 'delivery-fields.js', 'driver-storage-viewer.html', 'admin-dark-mode.js', 'admin-dark-mode.css', 'logo.jpg', 'icon-192.png', 'icon-512.png'];
-files.push('driver-holiday.css', 'driver-holiday.js', 'driver-holiday-header.png');
+files.push('driver-holiday.css', 'driver-holiday.js', 'driver-holiday-header.png','driver-profile.css');
 for (const file of files) {
   if (file.endsWith('.css')) await writeFile(path.join(web,file), scaleFontDeclarations(await readFile(path.join(root,file),'utf8')));
   else await copyFile(path.join(root, file), path.join(web, file));
@@ -53,6 +53,13 @@ if (!versionDeclaration.test(source)) throw new Error('App version integration p
 source = source.replace(versionDeclaration, `const VERSION = await registerPlugin('DriverUpdates').installedVersion()
   .then(info => 'APK ' + info.installedName)
   .catch(() => 'APK version unavailable');`);
+// Share the web profile editor and Firebase fields, but choose Android photos natively.
+const profileWebSource = (await readFile(path.join(root,'driver.html'),'utf8')).replace(/\r\n/g,'\n');
+const profileBlock = profileWebSource.match(/const driverProfile = createDriverProfile\(\{[\s\S]*?\n\}\);/)?.[0];
+const profileHeading = 'appVersion.innerText = `Driver: ${DRIVER_ID} | ${VERSION}`;';
+if (!profileBlock || !source.includes(profileHeading)) throw new Error('Driver profile integration point missing');
+source = source.replace(profileHeading, 'appVersion.innerText = `Driver: ${DRIVER_ID}\\n${VERSION}`;\n' + profileBlock.replace('driverId: DRIVER_ID,','driverId: DRIVER_ID,\n  pickPhoto: pickNativeProfilePhoto,\n  historyBack: true,'));
+source = `import { createDriverProfile } from ${JSON.stringify(path.join(root,'driver-profile.js').replaceAll('\\','/'))};\nimport { pickNativeProfilePhoto } from ${JSON.stringify(path.join(base,'native-profile.mjs').replaceAll('\\','/'))};\n` + source;
 const exportStart = source.indexOf('    const url = URL.createObjectURL(blob);', source.indexOf('async function downloadNextExportPart()'));
 const exportEnd = source.indexOf('    await saveTasksToIndexedDB(part.tasks.map', exportStart);
 if (exportStart < 0 || exportEnd < 0) throw new Error('Cannot locate export download; review native save integration');
@@ -171,6 +178,7 @@ async function exportDriverDiagnostics() {
 const settingsPrompt = /const choice = await nscaPrompt\(\s*`Settings[\s\S]*?Enter 1, 2 or 3`\s*\);/;
 if (!settingsPrompt.test(source)) throw new Error('Settings action integration point missing');
 source = source.replace(settingsPrompt, 'const choice = await chooseSettings();\n  if (choice === "4") { window.dispatchEvent(new Event("driver-check-updates")); return; }\n  if (choice === "5") { await exportDriverDiagnostics(); return; }');
+source = source.replace('const choice = await chooseSettings();','const choice = await chooseSettings();\n  if (choice === "6") { driverProfile.open(); return; }');
 source = `import { chooseSettings } from ${JSON.stringify(path.join(base,'settings-menu.mjs').replaceAll('\\','/'))};\n` + source;
 source += `
 import { installPullRefresh } from ${JSON.stringify(path.join(base,'pull-refresh.mjs').replaceAll('\\','/'))};
@@ -197,6 +205,7 @@ html = html.replace(/<div role="note"[^>]*>CAMERA TEST VERSION[^<]*<\/div>/, '')
 const floatingSettings = /<button id="settingsBtn"[\s\S]*?<\/button>/;
 if (!floatingSettings.test(html)) throw new Error('Settings button integration point missing');
 html = html.replace(floatingSettings, '');
+html = html.replace('<body>','<body class="driver-profile-web">').replace('</head>','<link rel="stylesheet" href="./driver-profile.css">\n</head>');
 html = html.replace('<div id="appVersion"></div>', '<header class="apk-header"><div id="appVersion"></div><button id="settingsBtn" type="button" aria-label="Open settings" aria-haspopup="dialog" title="Settings"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 3-.7 2.2-1.7 1-2.3-.5-2.4 4.1 1.6 1.7v2L2.4 15l2.4 4.1 2.3-.5 1.7 1 .7 2.2h4.8l.7-2.2 1.7-1 2.3.5 2.4-4.1-1.6-1.6v-2l1.6-1.7L19 5.6l-2.3.5-1.7-1-.7-2.1z"/><circle cx="12" cy="12" r="3"/></svg></button></header>');
 html = html.replace('</head>', `<style>
 /* Keep full-width controls inside the viewport instead of adding padding to 100%. */

@@ -454,7 +454,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.69</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.70</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -4070,7 +4070,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     }
   });
   taskList.querySelectorAll(".workload-driver").forEach((cell, index) => {
-    cell.textContent = displayedRows[index][0];
+    adminDriverPhotos.mount(cell,displayedRows[index][0]);
     cell.title = displayedRows[index][0];
   });
   document.getElementById("adminPagination").innerHTML = "";
