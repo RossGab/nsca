@@ -129,6 +129,11 @@
         const value = document.createElement('div'); value.className = 'big'; value.id = id; value.textContent = '0';
         card.append(caption,value); dashboard.appendChild(card);
       }
+      const finished = document.createElement('button'); finished.type = 'button'; finished.id = 'finishedDriversCard';
+      finished.className = 'card layout-only layout-finished';
+      finished.innerHTML = '<span class="layout-kpi-label">Drivers finished</span><span class="big" id="finishedDriversCount">0 / 0</span><span class="finished-drivers-date" id="finishedDriversDate">Selected assigned dates</span><span class="finished-drivers-link">View drivers →</span>';
+      finished.addEventListener('click', () => window.showFinishedDrivers?.());
+      dashboard.appendChild(finished);
     }
     // Existing status tabs and sync button remain the real controls in the workspace.
     actions.querySelector('.openBtn')?.classList.add('layout-workspace-action');

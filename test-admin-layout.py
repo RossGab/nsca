@@ -82,6 +82,25 @@ with sync_playwright() as p:
  assert page.locator('.actions .assign').first.is_visible()
  toggle.check()
  assert page.locator('.task-details input').input_value()=='Keep this unsaved draft'
+ helpers=(root/'admin-finished-drivers.js').read_text(encoding='utf-8').replace('export function','function')
+ full=(root/'admin.html').read_text(encoding='utf-8')
+ functions=full[full.index('function selectedFinishedDrivers()'):full.index('window.refreshDashboard = function')]
+ page.evaluate("""(source) => {
+  window.DATE_FROM='2026-12-05'; window.DATE_TO='2026-12-05';
+  window.FILTER_BA=new Set();window.FILTER_JOBTYPE=new Set();
+  window.excludeDeletedTasks=tasks=>tasks.filter(task=>!task.deleted);
+  window.escapeAdminHtml=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;');
+  const base={assignedDate:'2026-12-05',BA:'MMS',JOBTYPE:'NOD'};
+  window.__FIRESTORE_TASKS__=[{...base,driverId:'Finished driver',status:'COMPLETED'},{...base,driverId:'Still working',status:'PENDING'}];
+  (0,eval)(source); updateFinishedDrivers();
+ }""", helpers+'\n'+functions)
+ assert page.locator('#finishedDriversCount').inner_text()=='1 / 2'
+ page.locator('#finishedDriversCard').click()
+ assert page.locator('#finishedDriversDialog').is_visible()
+ assert page.locator('#finishedDriversResults').inner_text().find('Finished driver')>=0
+ assert 'Still working' not in page.locator('#finishedDriversResults').inner_text()
+ page.get_by_role('button',name='Close finished drivers',exact=True).click()
+ assert not page.locator('#finishedDriversDialog').is_visible()
  page.reload(wait_until='networkidle')
  assert page.locator('#adminLayoutToggle').is_checked()
  assert page.locator('html').get_attribute('data-admin-theme')=='dark'

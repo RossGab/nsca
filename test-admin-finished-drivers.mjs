@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {finishedDrivers}=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('./admin-finished-drivers.js',import.meta.url),'utf8')).toString('base64'));
+const task=(driver,status,extra={})=>({driverId:driver,status,assignedDate:'2026-12-05',BA:'MMS',JOBTYPE:'NOD',...extra});
+const tasks=[task('Finished','COMPLETED'),task('Finished','PENDING',{workStatus:'completed'}),task('Mixed','COMPLETED'),task('Mixed','PENDING'),task('Not downloaded','COMPLETED'),task('Not downloaded','PENDING',{workStatus:'fordownload'}),task('','COMPLETED'),task('Unassigned','COMPLETED'),task('Deleted','COMPLETED',{deleted:true}),task('Other date','COMPLETED',{assignedDate:'2026-12-04'}),task('Other BA','COMPLETED',{BA:'OTHER'}),task('Other job','COMPLETED',{JOBTYPE:'AD'})];
+const scope={from:'2026-12-05',to:'2026-12-05',bas:new Set(['MMS']),jobTypes:new Set(['NOD'])};
+const before=JSON.stringify(tasks);
+const result=finishedDrivers(tasks,scope);
+assert.equal(result.total,3);
+assert.deepEqual(result.finished,[{driver:'Finished',completed:2,total:2}]);
+assert.equal(JSON.stringify(tasks),before);
+assert.deepEqual(finishedDrivers([],scope),{finished:[],total:0});
+assert.equal(finishedDrivers(tasks,{...scope,from:'2026-12-04'}).total,4);
+assert.equal(finishedDrivers([task('Transferred','COMPLETED',{agentId:'Old driver'})],scope).finished[0].driver,'Transferred');
+console.log('PASS: finished/total counts, pending and for-download exclusion, assigned dates, BA/job filters, deleted/unassigned tasks, empty results and current assignment.');

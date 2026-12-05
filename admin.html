@@ -453,7 +453,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.66</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.67</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -494,6 +494,11 @@ button {
 </div>
 
 <!-- ===== ACTIONS ===== -->
+<dialog id="finishedDriversDialog" aria-labelledby="finishedDriversTitle">
+  <div class="finished-drivers-heading"><h2 id="finishedDriversTitle">Drivers finished</h2><form method="dialog"><button type="submit" aria-label="Close finished drivers">Close</button></form></div>
+  <p id="finishedDriversScope"></p>
+  <div id="finishedDriversResults"></div>
+</dialog>
 <div class="actions">
   <button class="assign" onclick="toggleLiveMap()">🗺 Live Map</button>
   <button class="assign" onclick="location.href='assign.html'">➕ Manage Task</button>
@@ -678,6 +683,7 @@ button {
 <script type="module">
 import { selectDriverAppUsage } from "./driver-app-usage.js";
 import { completionHours } from "./admin-completion-hours.js";
+import { finishedDrivers } from "./admin-finished-drivers.js";
 import { getAuth, signOut } from
 "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
 import { initializeApp } from
@@ -1843,8 +1849,39 @@ window.logout = function () {
   });
 };
   
+function selectedFinishedDrivers() {
+  return finishedDrivers(excludeDeletedTasks(window.__FIRESTORE_TASKS__ || []), {
+    from:DATE_FROM,to:DATE_TO,bas:FILTER_BA,jobTypes:FILTER_JOBTYPE
+  });
+}
+
+function renderFinishedDriversDialog(result) {
+  document.getElementById('finishedDriversScope').textContent =
+    `${DATE_FROM} to ${DATE_TO} · ${result.finished.length} of ${result.total} assigned drivers finished all tasks. Follows the selected assigned dates, BA scope, and BA / job-type filters. Unassigned tasks are not counted. Only synced completions are visible.`;
+  document.getElementById('finishedDriversResults').innerHTML = result.finished.length
+    ? `<table><thead><tr><th>Driver</th><th>Tasks completed</th><th>Progress</th></tr></thead><tbody>${result.finished.map(row=>`<tr><td>${escapeAdminHtml(row.driver)}</td><td>${row.completed.toLocaleString()} / ${row.total.toLocaleString()}</td><td class="finished-driver-status">All completed</td></tr>`).join('')}</tbody></table>`
+    : '<p>No drivers have finished all their tasks in this selection yet.</p>';
+}
+
+function updateFinishedDrivers() {
+  const count = document.getElementById('finishedDriversCount');
+  if (!count) return;
+  const result = selectedFinishedDrivers();
+  count.textContent = `${result.finished.length.toLocaleString()} / ${result.total.toLocaleString()}`;
+  document.getElementById('finishedDriversDate').textContent = DATE_FROM === DATE_TO ? DATE_FROM : `${DATE_FROM} to ${DATE_TO}`;
+  document.getElementById('finishedDriversCard').title = 'Drivers with zero pending and zero for-download tasks in the selected assigned dates and filters';
+  if (document.getElementById('finishedDriversDialog').open) renderFinishedDriversDialog(result);
+}
+
+window.showFinishedDrivers = function() {
+  renderFinishedDriversDialog(selectedFinishedDrivers());
+  const dialog = document.getElementById('finishedDriversDialog');
+  if (!dialog.open) dialog.showModal();
+};
+
 window.refreshDashboard = function () {
   window.AdminLayout?.updateCounts(window.__FIRESTORE_TASKS__ || []);
+  updateFinishedDrivers();
   if (!window.__FIRESTORE_TASKS__) {
     openCount.innerText = 0;
     doneCount.innerText = 0;
@@ -3524,6 +3561,7 @@ window.loadTasks = async function (status) {
 };
 
 async function loadAdminPageFromFirestore(status) {
+  updateFinishedDrivers();
   if (!window.__FIRESTORE_TASKS__) return;
 
   if (status === "SUMMARY") {

@@ -37,7 +37,7 @@ html[data-admin-layout="new"] .app-header-actions { gap:12px; }
 html[data-admin-layout="new"] .admin-theme-control { font-size:12px; }
 html[data-admin-layout="new"] .admin-display-controls { gap:2px; }
 html[data-admin-layout="new"] .admin-read-indicator { max-width:410px; font-size:10px; }
-html[data-admin-layout="new"] .dashboard { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+html[data-admin-layout="new"] .dashboard { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
 html[data-admin-layout="new"] .dashboard .card { margin:0; min-width:0; text-align:left; padding:13px 16px; border-top:1px solid var(--nsca-border); box-shadow:none!important; }
 html[data-admin-layout="new"] .dashboard .open { display:none; }
 html[data-admin-layout="new"] .layout-only { display:block; }
@@ -45,6 +45,23 @@ html[data-admin-layout="new"] .layout-download { order:0; }
 html[data-admin-layout="new"] .layout-pending { order:1; }
 html[data-admin-layout="new"] .dashboard .done { order:2; display:flex; flex-direction:column-reverse; align-items:flex-start; justify-content:flex-end; border-top:1px solid var(--nsca-border)!important; font-size:13px; }
 html[data-admin-layout="new"] .layout-total { order:3; }
+html[data-admin-layout="new"] .layout-finished { order:4; cursor:pointer; color:var(--nsca-text); font:inherit; }
+#finishedDriversCard > span { display:block; }
+#finishedDriversCard:focus-visible { outline:3px solid #65b5ff; outline-offset:2px; }
+.finished-drivers-date { color:var(--nsca-muted); font-size:10px; margin-top:5px; }
+.finished-drivers-link { font-size:11px; color:var(--nsca-primary); margin-top:6px; }
+html[data-admin-theme="dark"] .finished-drivers-link { color:#a8d5ff; }
+#finishedDriversDialog { width:min(680px,calc(100vw - 28px)); max-height:80vh; overflow:auto; border:1px solid var(--nsca-border); border-radius:12px; padding:20px; color:var(--nsca-text); background:var(--nsca-surface); }
+#finishedDriversDialog::backdrop { background:#08142799; }
+.finished-drivers-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.finished-drivers-heading h2 { text-align:left; margin:0; font-size:20px; }
+.finished-drivers-heading button { padding:8px 14px; border:1px solid var(--nsca-border); background:var(--nsca-bg); color:var(--nsca-text); font-size:12px; }
+#finishedDriversScope { font-size:12px; color:var(--nsca-muted); line-height:1.6; }
+#finishedDriversResults { overflow-x:auto; }
+#finishedDriversResults table { width:100%; border-collapse:collapse; background:var(--nsca-surface); font-size:13px; }
+#finishedDriversResults :is(td,th) { text-align:left; padding:12px 8px; border-bottom:1px solid var(--nsca-border); }
+.finished-driver-status { color:#287446; font-weight:600; }
+html[data-admin-theme="dark"] .finished-driver-status { color:#84d7a1; }
 .layout-kpi-label { font-size:13px; color:var(--nsca-muted); margin-bottom:7px; }
 html[data-admin-layout="new"] .dashboard .big { font-size:28px; margin-top:4px; }
 html[data-admin-layout="new"] .actions { padding:8px 10px; border:1px solid var(--nsca-border); border-radius:10px; background:var(--nsca-surface); gap:8px; align-items:center; }
@@ -76,6 +93,7 @@ html[data-admin-layout="new"] .summary-chart-card { border:1px solid var(--nsca-
 html[data-admin-layout="new"] .driver-summary-switcher button { min-width:0; font-size:12px; padding:8px 12px; }
 html[data-admin-layout="new"][data-admin-theme="dark"] .layout-view-task { color:#a8d5ff; }
 @media(max-width:1250px) {
+  html[data-admin-layout="new"] .dashboard { grid-template-columns:repeat(3,minmax(0,1fr)); }
   html[data-admin-layout="new"] .app-header { grid-template-columns:1fr; }
   html[data-admin-layout="new"] .app-header-actions { justify-content:flex-start; }
   html[data-admin-layout="new"] .layout-task-summary { grid-template-columns:2fr 1.5fr 1fr 1fr; }
