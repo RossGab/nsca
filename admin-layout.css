@@ -22,6 +22,7 @@ html[data-admin-layout="new"] #adminLayoutSidebar:not([hidden]) { display:flex; 
 #adminLayoutSidebar button:hover, #adminLayoutSidebar button[aria-current] { background:#245eb2; }
 #adminLayoutSidebar .layout-menu { display:none; }
 .layout-nav-icon { width:18px; height:18px; flex-shrink:0; }
+.layout-scope-count { margin-left:auto; padding:2px 6px; border-radius:5px; background:#ffffff24; color:#eef4ff; font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 html[data-admin-layout="new"] .app-header { border:0; border-radius:0; border-bottom:1px solid var(--nsca-border); box-shadow:none; background:transparent!important; padding:0 0 12px; margin-bottom:14px; min-height:0; gap:12px; }
 html[data-admin-layout="new"] :is(.app-logo,.app-eyebrow) { display:none; }
 html[data-admin-layout="new"] .admin-holiday-header { padding:40px 14px 12px; border:1px solid var(--nsca-border); border-radius:10px; background:var(--nsca-surface)!important; }

@@ -42,6 +42,8 @@ with sync_playwright() as p:
  assert page.locator('.layout-company-logo').evaluate('(image)=>image.complete && image.naturalWidth>0')
  assert page.locator('#adminLayoutNavigation button').count()==page.locator('#adminLayoutNavigation button svg').count()
  assert page.locator('.layout-nav-mark').count()==0
+ page.evaluate("document.getElementById('adminBAScopeBtn').dataset.scopeCount='2/30'; document.dispatchEvent(new CustomEvent('admin-ba-scope-change'))")
+ assert page.locator('.layout-scope-count').inner_text()=='2/30'
  assert page.locator('.admin-holiday-tree').is_visible()
  assert page.locator('.admin-holiday-trim').is_visible()
  assert page.locator('.admin-holiday-header').evaluate('(header)=>getComputedStyle(header,"::before").display')!='none'

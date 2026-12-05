@@ -78,6 +78,15 @@
         if (!original) continue;
         const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
         button.prepend(navigationIcon(match));
+        if (match === 'openAdminBAScope') {
+          const badge = document.createElement('span'); badge.className = 'layout-scope-count';
+          const updateBadge = () => {
+            badge.textContent = original.dataset.scopeCount || '0/?';
+            button.title = original.title;
+          };
+          button.appendChild(badge); updateBadge();
+          document.addEventListener('admin-ba-scope-change',updateBadge);
+        }
         button.addEventListener('click', () => {
           if (original.disabled) return;
           // Forward to the existing action; do not introduce another data-loading path.

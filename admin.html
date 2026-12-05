@@ -453,7 +453,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.64</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.66</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -1075,6 +1075,33 @@ const ADMIN_PREFS_STORE = "settings";
 const ADMIN_PREFS_VERSION = 1;
 let ADMIN_SELECTED_BAS = [];
 let ADMIN_BA_SCOPE_KEY = "ba:none";
+let ADMIN_AVAILABLE_BAS = null;
+let ADMIN_BA_LIST_REQUEST = null;
+
+function updateAdminBAScopeLabel() {
+  const total = ADMIN_AVAILABLE_BAS === null ? '?' : new Set([...ADMIN_AVAILABLE_BAS,...ADMIN_SELECTED_BAS]).size;
+  const count = `${ADMIN_SELECTED_BAS.length}/${total}`;
+  const button = document.getElementById('adminBAScopeBtn');
+  if (button) {
+    button.textContent = `⚙ Admin BA Scope (${count})`;
+    button.dataset.scopeCount = count;
+    button.title = ADMIN_SELECTED_BAS.length ? ADMIN_SELECTED_BAS.join(', ') : 'Select which BAs this browser should load';
+  }
+  document.dispatchEvent(new CustomEvent('admin-ba-scope-change'));
+}
+
+async function loadAdminBAList(force = false) {
+  if (ADMIN_BA_LIST_REQUEST) return ADMIN_BA_LIST_REQUEST;
+  if (!force && ADMIN_AVAILABLE_BAS !== null) return ADMIN_AVAILABLE_BAS;
+  ADMIN_BA_LIST_REQUEST = (async () => {
+    const snapshot = await get(ref(rtdb,'config/baList'));
+    ADMIN_AVAILABLE_BAS = [...new Set(Object.keys(snapshot.val() || {}).map(normalizeAdminBA).filter(Boolean))].sort();
+    updateAdminBAScopeLabel();
+    return ADMIN_AVAILABLE_BAS;
+  })();
+  try { return await ADMIN_BA_LIST_REQUEST; }
+  finally { ADMIN_BA_LIST_REQUEST = null; }
+}
 
 function normalizeAdminBA(value) {
   return String(value || "").trim().toUpperCase();
@@ -1087,15 +1114,7 @@ function setAdminBAScope(values) {
   ADMIN_BA_SCOPE_KEY = ADMIN_SELECTED_BAS.length
     ? `ba:${ADMIN_SELECTED_BAS.map(encodeURIComponent).join("|")}`
     : "ba:none";
-  const button = document.getElementById("adminBAScopeBtn");
-  if (button) {
-    button.textContent = ADMIN_SELECTED_BAS.length
-      ? `⚙ Admin BA Scope (${ADMIN_SELECTED_BAS.length})`
-      : "⚙ Admin BA Scope";
-    button.title = ADMIN_SELECTED_BAS.length
-      ? ADMIN_SELECTED_BAS.join(", ")
-      : "Select which BAs this browser should load";
-  }
+  updateAdminBAScopeLabel();
 }
 
 function openAdminPreferencesDB() {
@@ -1355,9 +1374,9 @@ async function renderAdminBAScopeOptions() {
   status.textContent = "";
 
   try {
-    const snapshot = await get(ref(rtdb, "config/baList"));
+    const configuredBAs = await loadAdminBAList(true);
     const availableBAs = [...new Set([
-      ...Object.keys(snapshot.val() || {}),
+      ...configuredBAs,
       ...ADMIN_SELECTED_BAS
     ].map(normalizeAdminBA).filter(Boolean))].sort();
 
@@ -3946,7 +3965,8 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
   const currentHour = Number(new Intl.DateTimeFormat('en-US', {
     timeZone:'Asia/Manila', hour:'2-digit', hourCycle:'h23'
   }).format(new Date()));
-  const displayedRows = rows;
+  const fullyCompleted = ([, counts]) => counts.completed > 0 && counts.pending === 0 && counts.fordownload === 0;
+  const displayedRows = [...rows.filter(fullyCompleted), ...rows.filter(row => !fullyCompleted(row))];
   const completion = completionHours(filteredTasks, DATE_FROM, DATE_TO, taskTimestampMillis);
   const colors = ['#9878e5', '#3fa8e0', '#37b597', '#e4ab45', '#e37892'];
 
@@ -3971,7 +3991,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     </section>
     <section class="summary-chart-card">
       <h3>Driver Workload</h3>
-      <p class="summary-chart-note">All drivers, following the current table sort, BA filter, and Job Type filter.</p>
+      <p class="summary-chart-note">Drivers with all tasks completed appear first. Within each group, the current table sort applies. Counts follow the selected dates, BA filter, and Job Type filter.</p>
       <div class="workload-chart">
         ${displayedRows.length ? displayedRows.map(([driver, counts], index) => {
           const total = counts.fordownload + counts.pending + counts.completed;
@@ -5266,6 +5286,7 @@ function setLoaderText(txt) {
   showLoader("Loading drivers…");
   try {
     await readSavedAdminBAScope();
+    void loadAdminBAList().catch(error => console.warn('BA count unavailable:',error));
     await loadDriverSnapshot();
 
     // 🔥 ADD THIS
