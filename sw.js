@@ -1,10 +1,12 @@
-const CACHE_VERSION = "v64-assigned-meter-number";
+const CACHE_VERSION = "v65-driver-profile";
 const CACHE_NAME = `field-task-app-${CACHE_VERSION}`;
 
 const BASE_PATH = "/nsca/";
 const DRIVER_URL = BASE_PATH + "driver.html";
 
 const CORE_ASSETS = [
+  BASE_PATH + "driver-profile.js",
+  BASE_PATH + "driver-profile.css",
   BASE_PATH + "driver-task-calendar.js",
   BASE_PATH + "driver-local-submit.js",
   BASE_PATH + "driver-app-usage.js",

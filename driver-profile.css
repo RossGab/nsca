@@ -1,0 +1,16 @@
+#appVersion.driver-profile-header { display:flex; align-items:center; gap:9px; }
+.driver-profile-identity { min-width:0; overflow-wrap:anywhere; }
+button.driver-profile-avatar { width:38px; height:38px; flex:0 0 38px; padding:0; margin:0; overflow:hidden; border:2px solid #ffffffb3; border-radius:50%; background:#e6f0e8; color:#215333; font:bold 14px Arial,sans-serif; cursor:pointer; }
+.driver-profile-avatar img,.driver-profile-preview img { width:100%; height:100%; object-fit:cover; display:block; }
+.driver-profile-avatar:focus-visible { outline:3px solid #ffd56b; outline-offset:2px; }
+body.sync-active .driver-profile-avatar { pointer-events:none; opacity:.6; }
+.driver-profile-dialog { width:min(390px,calc(100vw - 28px)); max-height:85vh; box-sizing:border-box; overflow:auto; border:1px solid #cfdbd3; border-radius:14px; padding:20px; color:#172b24; background:#fff; font:14px/1.5 Arial,sans-serif; }
+.driver-profile-dialog::backdrop { background:#0c201a99; }
+.driver-profile-dialog h2 { margin:0; font-size:21px; text-align:center; }
+.driver-profile-owner { text-align:center; overflow-wrap:anywhere; }
+.driver-profile-preview { width:128px; height:128px; border-radius:50%; overflow:hidden; margin:15px auto; background:#e6f0e8; color:#215333; display:grid; place-items:center; font-size:38px; font-weight:700; }
+.driver-profile-choices,.driver-profile-actions { display:flex; gap:8px; margin-top:14px; }
+.driver-profile-dialog button { min-height:44px; flex:1; border:1px solid #bdcfc4; border-radius:7px; padding:9px; font:600 13px Arial,sans-serif; background:#f0f6f2; color:#215333; cursor:pointer; }
+.driver-profile-dialog [data-profile-save] { background:#246b42; color:#fff; }
+.driver-profile-dialog button:disabled { opacity:.5; cursor:default; }
+.driver-profile-status { min-height:42px; font-size:13px; }

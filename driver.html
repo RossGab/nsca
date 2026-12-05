@@ -280,6 +280,7 @@ img { width:100%;margin-top:8px;border-radius:6px; }
   src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js">
 </script>
 <link rel="stylesheet" href="./driver-holiday.css">
+<link rel="stylesheet" href="./driver-profile.css">
 </head>
 
 <body>
@@ -654,11 +655,12 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { createDriverTaskCalendar } from "./driver-task-calendar.js";
+import { createDriverProfile } from "./driver-profile.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 import { increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
   
 const APP_PLATFORM = "web";
-const VERSION = "V.R.0.0.16.1.4.45";
+const VERSION = "V.R.0.0.16.1.4.46";
 
 const checkExportUploadReceipts = createReceiptChecker({
   driverId: () => DRIVER_ID,
@@ -2200,11 +2202,17 @@ document.getElementById("settingsBtn").onclick = async () => {
 2 - Recover Tasks
 3 - Check Device Storage
 4 - Confirm Completed Tasks
+5 - Change Profile Photo
 
-Enter 1, 2, 3 or 4`
+Enter 1, 2, 3, 4 or 5`
   );
 
   if (!choice) {
+    return;
+  }
+
+  if (choice === "5") {
+    driverProfile.open();
     return;
   }
 
@@ -2310,6 +2318,28 @@ Enter 1, 2, 3 or 4`
 let gpsWatchId = null;
 
 appVersion.innerText = `Driver: ${DRIVER_ID} | ${VERSION}`;
+const driverProfile = createDriverProfile({
+  driverId: DRIVER_ID,
+  header: appVersion,
+  bucket: firebaseConfig.storageBucket,
+  isBusy: () => PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || LOAD_IN_PROGRESS ||
+    IS_DOWNLOADING || SYNC_RUNNING || EXPORT_RUNNING || Object.values(submitLock).some(Boolean),
+  readProfile: async () => {
+    const snapshot = await getDoc(fsDoc(firestore,'drivers',DRIVER_ID));
+    return snapshot.exists() ? {url:snapshot.data().profilePhotoURL || null} : null;
+  },
+  saveProfile: async blob => {
+    const driverRef = fsDoc(firestore,'drivers',DRIVER_ID);
+    const snapshot = await getDocFromServer(driverRef);
+    if (!snapshot.exists()) throw new Error('Driver record not found');
+    const path = `driver-profiles/${encodeURIComponent(DRIVER_ID)}/${crypto.randomUUID()}.jpg`;
+    const photo = sRef(storage,path);
+    await uploadBytes(photo,blob,{contentType:'image/jpeg',cacheControl:'private,max-age=3600'});
+    const url = await getDownloadURL(photo);
+    await updateDoc(driverRef,{profilePhotoURL:url,profilePhotoPath:path,profilePhotoUpdatedAt:serverTimestamp()});
+    return {url};
+  }
+});
 startGPSTracking(DRIVER_ID);
 const appUsageReporter = createAppUsageReporter({
   driverId: () => DRIVER_ID, app: APP_PLATFORM, version: VERSION,
