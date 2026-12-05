@@ -14,3 +14,14 @@ body.sync-active .driver-profile-avatar { pointer-events:none; opacity:.6; }
 .driver-profile-dialog [data-profile-save] { background:#246b42; color:#fff; }
 .driver-profile-dialog button:disabled { opacity:.5; cursor:default; }
 .driver-profile-status { min-height:42px; font-size:13px; }
+.driver-profile-preview.is-editing { width:min(220px,100%); height:auto; aspect-ratio:1; }
+.driver-profile-preview canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+.driver-profile-preview canvas:active { cursor:grabbing; }
+.driver-profile-preview canvas:focus-visible { outline:3px solid #3e9f68; outline-offset:-4px; }
+.driver-profile-crop-controls[hidden],.driver-profile-adjust[hidden] { display:none; }
+.driver-profile-crop-controls p { font-size:12px; margin:8px 0; }
+.driver-profile-crop-controls label { display:block; font-weight:600; }
+.driver-profile-crop-controls output { float:right; font-weight:400; }
+.driver-profile-crop-controls input[type="range"] { display:block; width:100%; min-height:36px; margin:4px 0; accent-color:#246b42; }
+.driver-profile-crop-controls button { min-height:40px; }
+.driver-profile-dialog .driver-profile-adjust { display:block; width:100%; margin-top:10px; }

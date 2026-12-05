@@ -26,30 +26,40 @@ async function profileCache(mode,key,value) {
     });
   } finally { db.close(); }
 }
-export async function prepareProfilePhoto(file) {
+export async function loadProfileImage(file) {
   if(!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP photo.');
   if(file.size>MAX_FILE_BYTES) throw new Error('Choose a photo smaller than 10 MB.');
-  let image,temporaryURL;
-  try {
-    if(typeof createImageBitmap==='function') image=await createImageBitmap(file,{resizeWidth:512,resizeQuality:'high'});
-    else {
-      temporaryURL=URL.createObjectURL(file);
-      image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('This photo could not be opened.'));img.src=temporaryURL;});
-    }
-    const width=image.width || image.naturalWidth,height=image.height || image.naturalHeight;
-    if(!width || !height) throw new Error('This photo could not be opened.');
-    const edge=Math.min(width,height),canvas=document.createElement('canvas'); canvas.width=canvas.height=256;
-    const context=canvas.getContext('2d'); context.fillStyle='#fff'; context.fillRect(0,0,256,256);
-    context.drawImage(image,(width-edge)/2,(height-edge)/2,edge,edge,0,0,256,256);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
-    canvas.width=canvas.height=1;
-    if(!blob || blob.size>300*1024) throw new Error('Unable to prepare this profile photo. Try another photo.');
-    return blob;
-  } finally { image?.close?.(); if(temporaryURL) URL.revokeObjectURL(temporaryURL); }
+  if(typeof createImageBitmap==='function') return createImageBitmap(file,{resizeWidth:768,resizeQuality:'high'});
+  const url=URL.createObjectURL(file);
+  try { return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('This photo could not be opened.'));image.src=url;}); }
+  finally {URL.revokeObjectURL(url);}
+}
+export function profileCropBounds(crop) {
+  const edge=Math.min(crop.width,crop.height)/Math.min(5,Math.max(1,crop.zoom));
+  const x=Math.min(crop.width-edge,Math.max(0,crop.x-edge/2));
+  const y=Math.min(crop.height-edge,Math.max(0,crop.y-edge/2));
+  return {x,y,edge};
+}
+function drawCrop(canvas,crop) {
+  const {x,y,edge}=profileCropBounds(crop);
+  crop.x=x+edge/2;crop.y=y+edge/2;
+  const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,256,256);
+  context.drawImage(crop.image,x,y,edge,edge,0,0,256,256);
+}
+async function encodeCrop(crop) {
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;drawCrop(canvas,crop);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));canvas.width=canvas.height=1;
+  if(!blob || blob.size>300*1024) throw new Error('Unable to prepare this profile photo. Try another photo.');
+  return blob;
+}
+export async function prepareProfilePhoto(file) {
+  const image=await loadProfileImage(file);
+  try {return await encodeCrop({image,width:image.width,height:image.height,x:image.width/2,y:image.height/2,zoom:1});}
+  finally {image.close?.();}
 }
 
 export function createDriverProfile({driverId,header,readProfile,saveProfile,isBusy=()=>false,bucket}) {
-  let currentURL=null,selectedURL=null,selected=null,busy=false,generation=0,dialogEpoch=0;
+  let currentURL=null,currentBlob=null,selected=null,busy=false,generation=0,dialogEpoch=0,drag=null;
   const avatar=document.createElement('button'); avatar.type='button'; avatar.className='driver-profile-avatar';
   avatar.setAttribute('aria-label','View or change profile photo'); avatar.title='Profile photo';
   const identity=document.createElement('span'); identity.className='driver-profile-identity';
@@ -57,23 +67,32 @@ export function createDriverProfile({driverId,header,readProfile,saveProfile,isB
   header.classList.add('driver-profile-header'); header.append(avatar,identity);
   const dialog=document.createElement('dialog'); dialog.className='driver-profile-dialog';
   dialog.setAttribute('aria-labelledby','driverProfileTitle');
-  dialog.innerHTML='<h2 id="driverProfileTitle">Profile photo</h2><p class="driver-profile-owner"></p><div class="driver-profile-preview"></div><p>Choose a clear photo of yourself. The photo will be cropped to a square.</p><div class="driver-profile-choices"><button type="button" data-profile-camera>Take photo</button><button type="button" data-profile-gallery>Choose from gallery</button></div><p class="driver-profile-status" role="status"></p><div class="driver-profile-actions"><button type="button" data-profile-cancel>Cancel</button><button type="button" data-profile-save disabled>Save profile photo</button></div>';
+  dialog.innerHTML='<h2 id="driverProfileTitle">Profile photo</h2><p class="driver-profile-owner"></p><div class="driver-profile-preview"></div><p>Choose a clear photo of yourself, then adjust how it looks in the circle.</p><div class="driver-profile-crop-controls" hidden><p>Drag the photo to centre your face. You can also use the arrow keys.</p><label>Zoom <output data-profile-zoom-value>100%</output><input data-profile-zoom type="range" min="1" max="5" step="0.05" value="1" aria-label="Profile photo zoom"></label><button type="button" data-profile-reset>Reset position</button></div><div class="driver-profile-choices"><button type="button" data-profile-camera>Take photo</button><button type="button" data-profile-gallery>Choose from gallery</button></div><button type="button" class="driver-profile-adjust" data-profile-adjust hidden>Adjust saved photo</button><p class="driver-profile-status" role="status"></p><div class="driver-profile-actions"><button type="button" data-profile-cancel>Cancel</button><button type="button" data-profile-save disabled>Save profile photo</button></div>';
   document.body.appendChild(dialog);
   dialog.querySelector('.driver-profile-owner').textContent=driverId;
   const preview=dialog.querySelector('.driver-profile-preview'),status=dialog.querySelector('.driver-profile-status');
   const save=dialog.querySelector('[data-profile-save]'),cancel=dialog.querySelector('[data-profile-cancel]');
   const choices=[...dialog.querySelectorAll('.driver-profile-choices button')];
+  const controls=dialog.querySelector('.driver-profile-crop-controls'),zoom=dialog.querySelector('[data-profile-zoom]'),zoomValue=dialog.querySelector('[data-profile-zoom-value]'),adjust=dialog.querySelector('[data-profile-adjust]');
+  let cropCanvas=null;
   const input=document.createElement('input'); input.type='file'; input.accept='image/jpeg,image/png,image/webp'; input.hidden=true; dialog.appendChild(input);
   function paint(element,url) {
     element.replaceChildren();
     if(url) { const img=document.createElement('img'); img.src=url; img.alt='Driver profile photo'; element.appendChild(img); }
     else element.textContent=profileInitials(driverId);
   }
-  function lock(value) { busy=value; choices.forEach(button=>button.disabled=value || !navigator.onLine); cancel.disabled=value; save.disabled=value || !selected || !navigator.onLine; }
+  function lock(value) {
+    busy=value; choices.forEach(button=>button.disabled=value || !navigator.onLine);
+    controls.querySelectorAll('input,button').forEach(element=>element.disabled=value);
+    adjust.disabled=value || !navigator.onLine; cancel.disabled=value; save.disabled=value || !selected || !navigator.onLine;
+  }
   function clearSelection() {
-    selected=null; if(selectedURL) URL.revokeObjectURL(selectedURL); selectedURL=null; input.value='';
+    selected?.image.close?.();selected=null;drag=null;
+    if(cropCanvas) {cropCanvas.width=cropCanvas.height=1;cropCanvas=null;}
+    controls.hidden=true;preview.classList.remove('is-editing');input.value='';
   }
   function showCurrent(blob) {
+    currentBlob=blob;adjust.hidden=!blob;
     if(currentURL) URL.revokeObjectURL(currentURL);
     currentURL=blob ? URL.createObjectURL(blob) : null; paint(avatar,currentURL);
     if(dialog.open && !selected && !busy) paint(preview,currentURL);
@@ -92,18 +111,64 @@ export function createDriverProfile({driverId,header,readProfile,saveProfile,isB
     const file=input.files?.[0]; if(!file || busy) return;
     const epoch=dialogEpoch; lock(true); status.textContent='Preparing your photo…';
     try {
-      const blob=await prepareProfilePhoto(file);
-      if(!dialog.open || epoch!==dialogEpoch) return;
-      clearSelection(); selected=blob; selectedURL=URL.createObjectURL(blob); paint(preview,selectedURL); status.textContent='Check your photo, then save it.';
+      const image=await loadProfileImage(file);
+      if(!dialog.open || epoch!==dialogEpoch) {image.close?.();return;}
+      startCrop(image); status.textContent='Check your photo, then save it.';
     } catch(error) { status.textContent=error.message || 'Unable to open that photo. Try another photo.'; }
     finally { lock(false); input.value=''; }
+  });
+  function redraw() {
+    if(!selected || !cropCanvas) return;
+    drawCrop(cropCanvas,selected);
+    zoom.value=String(selected.zoom);zoomValue.textContent=Math.round(selected.zoom*100)+'%';
+    zoom.setAttribute('aria-valuetext',Math.round(selected.zoom*100)+' percent');
+  }
+  function startCrop(image) {
+    clearSelection();
+    selected={image,width:image.width,height:image.height,x:image.width/2,y:image.height/2,zoom:1};
+    if(!selected.width || !selected.height) {clearSelection();throw new Error('This photo could not be opened.');}
+    cropCanvas=document.createElement('canvas');cropCanvas.width=cropCanvas.height=256;cropCanvas.tabIndex=0;
+    cropCanvas.setAttribute('role','img');cropCanvas.setAttribute('aria-label','Circular profile preview. Drag to move the photo, or use arrow keys.');
+    preview.replaceChildren(cropCanvas);preview.classList.add('is-editing');controls.hidden=false;
+    cropCanvas.addEventListener('pointerdown',event=>{
+      if(busy || !selected || drag || (event.pointerType==='mouse' && event.button!==0)) return;
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY};cropCanvas.setPointerCapture(event.pointerId);event.preventDefault();
+    });
+    cropCanvas.addEventListener('pointermove',event=>{
+      if(busy || !selected || !drag || drag.id!==event.pointerId) return;
+      const edge=profileCropBounds(selected).edge;
+      const size=cropCanvas.getBoundingClientRect().width;
+      selected.x-=(event.clientX-drag.x)*edge/size;selected.y-=(event.clientY-drag.y)*edge/size;
+      drag.x=event.clientX;drag.y=event.clientY;redraw();
+    });
+    const endDrag=event=>{if(drag?.id===event.pointerId) drag=null;};
+    cropCanvas.addEventListener('pointerup',endDrag);cropCanvas.addEventListener('pointercancel',endDrag);cropCanvas.addEventListener('lostpointercapture',endDrag);
+    cropCanvas.addEventListener('keydown',event=>{
+      if(busy || !selected || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+      event.preventDefault();const step=profileCropBounds(selected).edge*(event.shiftKey ? .12 : .03);
+      if(event.key==='ArrowLeft') selected.x+=step;if(event.key==='ArrowRight') selected.x-=step;
+      if(event.key==='ArrowUp') selected.y+=step;if(event.key==='ArrowDown') selected.y-=step;redraw();
+    });
+    redraw();
+  }
+  zoom.addEventListener('input',()=>{if(selected && !busy) {selected.zoom=Number(zoom.value);redraw();}});
+  dialog.querySelector('[data-profile-reset]').addEventListener('click',()=>{
+    if(!selected || busy) return;
+    selected.zoom=1;selected.x=selected.width/2;selected.y=selected.height/2;redraw();
+  });
+  adjust.addEventListener('click',async()=>{
+    if(busy || !currentBlob) return;
+    lock(true);status.textContent='Preparing your photo?';
+    try {startCrop(await loadProfileImage(currentBlob));status.textContent='Check your photo, then save it.';}
+    catch {status.textContent='Unable to adjust this photo. Please choose it from your gallery again.';}
+    finally {lock(false);}
   });
   save.addEventListener('click',async()=> {
     if(busy || !selected || blocked()) return;
     if(!navigator.onLine) {status.textContent='Connect to the internet before saving your profile photo.';return;}
     generation++; lock(true); status.textContent='Saving profile photo…';
     try {
-      const blob=selected;
+      const blob=await encodeCrop(selected);
       const profile=await saveProfile(blob);
       showCurrent(blob);
       let cached=true;
