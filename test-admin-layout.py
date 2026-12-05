@@ -82,7 +82,7 @@ with sync_playwright() as p:
  assert page.locator('.actions .assign').first.is_visible()
  toggle.check()
  assert page.locator('.task-details input').input_value()=='Keep this unsaved draft'
- helpers=(root/'admin-finished-drivers.js').read_text(encoding='utf-8').replace('export function','function')
+ helpers=(root/'admin-finished-drivers.js').read_text(encoding='utf-8').replace('export function','function')+'\n'+(root/'admin-driver-photos.js').read_text(encoding='utf-8').replace('export function','function')
  full=(root/'admin.html').read_text(encoding='utf-8')
  functions=full[full.index('function selectedFinishedDrivers()'):full.index('window.refreshDashboard = function')]
  page.evaluate("""(source) => {
@@ -92,7 +92,7 @@ with sync_playwright() as p:
   window.escapeAdminHtml=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;');
   const base={assignedDate:'2026-12-05',BA:'MMS',JOBTYPE:'NOD'};
   window.__FIRESTORE_TASKS__=[{...base,driverId:'Finished driver',status:'COMPLETED'},{...base,driverId:'Still working',status:'PENDING'}];
-  (0,eval)(source); updateFinishedDrivers();
+  (0,eval)(source); window.adminDriverPhotos=createAdminDriverPhotos({getDrivers:()=>({}),bucket:'test.appspot.com'}); updateFinishedDrivers();
  }""", helpers+'\n'+functions)
  assert page.locator('#finishedDriversCount').inner_text()=='1 / 2'
  page.locator('#finishedDriversCard').click()

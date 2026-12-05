@@ -439,6 +439,7 @@ button {
 <link rel="stylesheet" href="./admin-dark-mode.css">
 <link rel="stylesheet" href="./admin-holiday.css">
 <link rel="stylesheet" href="./admin-layout.css">
+<link rel="stylesheet" href="./admin-driver-photos.css">
 <script src="./admin-dialog.js?v=5"></script>
 </head>
 
@@ -453,7 +454,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.68</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.69</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -684,6 +685,7 @@ button {
 import { selectDriverAppUsage } from "./driver-app-usage.js";
 import { completionHours } from "./admin-completion-hours.js";
 import { finishedDrivers } from "./admin-finished-drivers.js";
+import { createAdminDriverPhotos } from "./admin-driver-photos.js";
 import { getAuth, signOut } from
 "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
 import { initializeApp } from
@@ -750,6 +752,7 @@ let ALL_BA_FOR_DATE = new Set();
 let FILTERED_TASK_IDS = [];
 let FILTER_READY = false;
 let DRIVER_CACHE = {};
+const adminDriverPhotos = createAdminDriverPhotos({getDrivers:()=>DRIVER_CACHE,bucket:firebaseConfig.storageBucket});
 
 let DATE_FROM = getTodayPH();
 let DATE_TO = getTodayPH();
@@ -1501,6 +1504,7 @@ async function loadDriverSnapshot() {
     });
 
     DRIVER_CACHE = data;
+    adminDriverPhotos.refresh();
     console.log(`☁ Firestore drivers loaded: ${Object.keys(data).length}`);
   } catch (e) {
     console.error("❌ Failed to load drivers from Firestore:", e);
@@ -1859,8 +1863,9 @@ function renderFinishedDriversDialog(result) {
   document.getElementById('finishedDriversScope').textContent =
     `${DATE_FROM} to ${DATE_TO} · ${result.finished.length} of ${result.total} assigned drivers finished all tasks. Follows the selected assigned dates, BA scope, and BA / job-type filters. Unassigned tasks are not counted. Only synced completions are visible.`;
   document.getElementById('finishedDriversResults').innerHTML = result.finished.length
-    ? `<table><thead><tr><th>Driver</th><th>Tasks completed</th><th>Progress</th></tr></thead><tbody>${result.finished.map(row=>`<tr><td>${escapeAdminHtml(row.driver)}</td><td>${row.completed.toLocaleString()} / ${row.total.toLocaleString()}</td><td class="finished-driver-status">All completed</td></tr>`).join('')}</tbody></table>`
+    ? `<table><thead><tr><th>Driver</th><th>Tasks completed</th><th>Progress</th></tr></thead><tbody>${result.finished.map(row=>`<tr><td class="finished-driver-identity"></td><td>${row.completed.toLocaleString()} / ${row.total.toLocaleString()}</td><td class="finished-driver-status">All completed</td></tr>`).join('')}</tbody></table>`
     : '<p>No drivers have finished all their tasks in this selection yet.</p>';
+  document.querySelectorAll('#finishedDriversResults .finished-driver-identity').forEach((cell,index)=>adminDriverPhotos.mount(cell,result.finished[index].driver));
 }
 
 function updateFinishedDrivers() {
@@ -3694,7 +3699,7 @@ function renderDriverTaskSummary(tasks) {
     </div>`;
 
   taskList.querySelectorAll(".driver-summary-driver").forEach((cell, index) => {
-    cell.textContent = rows[index][0];
+    adminDriverPhotos.mount(cell,rows[index][0]);
   });
   document.getElementById("adminPagination").innerHTML = "";
 }
@@ -3765,13 +3770,14 @@ function renderDriverAppUsage(tasks) {
       <div class="driver-summary-wrap"><table class="driver-summary-table app-usage-table">
         <thead><tr>${sortHeading("Driver", "driverId")}${sortHeading("App", "app")}${sortHeading("Version", "version")}${sortHeading("Last reported", "lastSeen")}${sortHeading("Report", "report")}</tr></thead>
         <tbody>${unavailable ? `<tr><td colspan="5">${APP_USAGE_LOADING ? 'Checking app reports...' : 'Reports unavailable. Use Last Sync to try again.'}</td></tr>` : rows.length ? rows.map(row => `
-          <tr><td>${escapeAdminHtml(row.driverId)}${DRIVER_CACHE[row.driverId]?.name ? '<div class="small">' + escapeAdminHtml(DRIVER_CACHE[row.driverId].name) + '</div>' : ''}</td>
+          <tr><td class="app-usage-driver-identity"></td>
             <td><span class="app-usage-badge app-usage-${row.app}">${row.app === 'apk' ? 'Android APK' : row.app === 'web' ? 'Web app' : 'Unknown'}</span></td>
             <td>${escapeAdminHtml(row.version)}</td><td>${appUsageTime(row.lastSeen)}</td>
             <td>${row.app === 'unknown' ? 'Update app to report' : row.recent ? 'Within 72 hours' : 'Last used app (over 72 hours)'}</td></tr>`).join('')
           : '<tr><td colspan="5">No drivers found in the current task filters.</td></tr>'}</tbody>
       </table></div>
     </section>`;
+  taskList.querySelectorAll('.app-usage-driver-identity').forEach((cell,index)=>adminDriverPhotos.mount(cell,rows[index].driverId,{showName:true}));
   document.getElementById('adminPagination').innerHTML = '';
 }
 
