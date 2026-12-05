@@ -131,7 +131,7 @@
       }
       const finished = document.createElement('button'); finished.type = 'button'; finished.id = 'finishedDriversCard';
       finished.className = 'card layout-only layout-finished';
-      finished.innerHTML = '<span class="layout-kpi-label">Drivers finished</span><span class="big" id="finishedDriversCount">0 / 0</span><span class="finished-drivers-date" id="finishedDriversDate">Selected assigned dates</span><span class="finished-drivers-link">View drivers →</span>';
+      finished.innerHTML = '<span class="layout-kpi-label">Completed Drivers</span><span class="big" id="finishedDriversCount">0 / 0</span><span class="finished-drivers-date">Drivers who completed all assigned tasks</span><span class="finished-drivers-date" id="finishedDriversDate">Selected assigned dates</span><span class="finished-drivers-link">View drivers →</span>';
       finished.addEventListener('click', () => window.showFinishedDrivers?.());
       dashboard.appendChild(finished);
     }
