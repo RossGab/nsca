@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {normalizeWeather,weatherView,weatherCondition}=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('./admin-weather.js',import.meta.url),'utf8')).toString('base64'));
+const now=Date.parse('2026-12-09T06:30:00Z');
+const rows=[0,1,2,3,4].map(i=>({time:new Date(now-1800000+i*3600000).toISOString(),data:{instant:{details:{air_temperature:28-i}},next_1_hours:{summary:{symbol_code:'lightrain'},details:{precipitation_amount:i}}}}));
+const data=normalizeWeather({properties:{meta:{updated_at:new Date(now-3600000).toISOString()},timeseries:rows}},now);
+const view=weatherView(data,now);assert.equal(view.current.temp,28);assert.deepEqual(view.next.map(row=>row.temp),[27,26,25]);assert.equal(view.rain,6);assert.equal(view.stale,false);
+assert.equal(weatherView(data,now+4*3600000).stale,true);
+assert.equal(weatherView(data,now+25*3600000),null);
+assert.equal(weatherView({...data,fetchedAt:now+5*60000},now),null);
+assert.equal(weatherView({...data,series:[{}]},now),null);
+assert.throws(()=>normalizeWeather({properties:{timeseries:[]}},now));
+const noRain=structuredClone(data);noRain.series[1].rain=null;assert.equal(weatherView(noRain,now).rain,null);
+assert.equal(weatherCondition('clearsky_night').kind,'night');assert.equal(weatherCondition('rainshowersandthunder_day').kind,'thunder');assert.equal(weatherCondition('fair_day').kind,'partly');
+console.log('PASS: forecast timing, three future hours/rain totals, missing data, stale/expired caches and weather icon mapping.');

@@ -440,6 +440,8 @@ button {
 <link rel="stylesheet" href="./admin-holiday.css">
 <link rel="stylesheet" href="./admin-layout.css">
 <link rel="stylesheet" href="./admin-driver-photos.css">
+<link rel="stylesheet" href="./admin-weather.css">
+<script type="module" src="./admin-weather.js"></script>
 <script src="./admin-dialog.js?v=5"></script>
 </head>
 
@@ -454,7 +456,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.72</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.73</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -478,6 +480,7 @@ button {
 </header>
 
 <!-- ===== DASHBOARD ===== -->
+<section id="adminWeatherStrip" class="admin-weather-strip" aria-label="Weather forecast"><span class="weather-unavailable">Loading weather forecast…</span></section>
 <div class="dashboard">
   <div class="card open">
     <div class="big" id="openCount">0</div>
