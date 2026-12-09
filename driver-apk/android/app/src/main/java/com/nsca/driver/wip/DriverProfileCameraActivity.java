@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.util.Size;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.OnBackPressedCallback;
@@ -54,11 +55,6 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
                 .setPositiveButton("Back",(dialog,which)->failAndKeep()).setCancelable(false).show();
         }
     }
-    private Button button(LinearLayout row,String label,Runnable action) {
-        Button button=new Button(this); button.setText(label);
-        row.addView(button,new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
-        button.setOnClickListener(view->action.run()); return button;
-    }
     private void buildUi() {
         LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK); root.setPadding(12,12,12,12);
@@ -74,17 +70,18 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
         frame.addView(preview,new FrameLayout.LayoutParams(-1,-1));
         review=new ImageView(this); review.setScaleType(ImageView.ScaleType.FIT_CENTER);
         frame.addView(review,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout controls=new LinearLayout(this);
-        root.addView(controls);
-        cancel=button(controls,"Cancel",this::cancelCapture);
-        shutter=button(controls,"Take photo",this::takePhoto);
-        retake=button(controls,"Retake",this::retakePhoto);
-        use=button(controls,"Use photo",this::confirmPhoto);
+        FrameLayout controls=new FrameLayout(this);
+        root.addView(controls,new LinearLayout.LayoutParams(-1,CameraCaptureControls.dp(this,104)));
+        cancel=CameraCaptureControls.action(this,controls,"Cancel",Gravity.START|Gravity.CENTER_VERTICAL,80,this::cancelCapture);
+        shutter=CameraCaptureControls.shutter(this,controls,this::takePhoto);
+        retake=CameraCaptureControls.action(this,controls,"Retake",Gravity.CENTER,80,this::retakePhoto);
+        use=CameraCaptureControls.action(this,controls,"Use photo",Gravity.END|Gravity.CENTER_VERTICAL,96,this::confirmPhoto);
         setContentView(root); cameraUi();
     }
     private void cameraUi() {
         review.setVisibility(View.GONE); preview.setVisibility(View.VISIBLE);
         use.setVisibility(View.GONE); retake.setVisibility(View.GONE); shutter.setVisibility(View.VISIBLE);
+        shutter.setText(""); shutter.setContentDescription("Take photo");
         shutter.setEnabled(false); status.setText("Opening camera…");
     }
     // No high-resolution fallback: avoid decoding multi-megapixel originals on small phones.
@@ -113,7 +110,7 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
                 shutter.setEnabled(true); status.setText("Profile photo - Hold steady");
             } catch(Exception error) {
                 stopCamera(); status.setText("Camera unavailable. Tap Retry or Cancel.");
-                shutter.setText("Retry"); shutter.setEnabled(true); capture=null;
+                shutter.setText("Retry"); shutter.setContentDescription("Retry camera"); shutter.setEnabled(true); capture=null;
 
             }
         },ContextCompat.getMainExecutor(this));
@@ -184,7 +181,7 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
         try {
 
             if(input.exists() && !input.delete()) throw new Exception("Cannot replace camera input");
-            releaseReview(); shutter.setText("Take photo"); startCamera();
+            releaseReview(); startCamera();
         } catch(Exception error) { status.setText("Unable to retake photo. Please try again."); }
     }
     private void cancelCapture() {

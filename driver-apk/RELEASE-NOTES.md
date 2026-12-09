@@ -1,5 +1,4 @@
-# APK 1.0.424
+# APK 1.0.425
 
-- Add or change your profile photo from Settings or by tapping the picture beside your Driver ID.
-- Take a photo inside the app or choose one from your gallery, then drag and zoom to adjust the circular thumbnail.
-- Your saved profile photo is available offline and appears beside your name on the admin dashboard.
+- Take task and profile photos with a large circular shutter button at the bottom centre of the camera screen.
+- Cancel stays beside the shutter. Retake and Use photo remain available after capture.
