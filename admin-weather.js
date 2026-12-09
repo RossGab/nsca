@@ -69,11 +69,13 @@ const phHour=at=>new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',hour:'n
 export function installAdminWeather(root) {
   if(!root || root.dataset.initialized) return;
   root.dataset.initialized='true';
-  root.innerHTML='<div class="weather-location"><label for="adminWeatherArea">Weather forecast</label><select id="adminWeatherArea" aria-label="Weather location"></select></div><div class="weather-content" aria-live="polite"></div><div class="weather-meta"><span class="weather-status" role="status"></span><button type="button" class="weather-refresh">Refresh weather</button><span class="weather-credit"><a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · PH time</span></div>';
+  root.innerHTML='<div class="weather-location"><label for="adminWeatherArea">Weather forecast</label><select id="adminWeatherArea" aria-label="Weather location"></select></div><div class="weather-content" aria-live="polite"></div><div class="weather-meta"><span class="weather-status" role="status"></span><div class="weather-buttons"><button type="button" class="weather-refresh">Refresh weather</button><button type="button" class="weather-cycle" aria-pressed="true">Pause cycling</button></div><span class="weather-credit"><a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · PH time</span></div>';
   const select=root.querySelector('select'),content=root.querySelector('.weather-content'),status=root.querySelector('.weather-status'),refresh=root.querySelector('.weather-refresh');
   for(const area of WEATHER_AREAS) {const option=document.createElement('option');option.value=area.id;option.textContent=area.name;select.appendChild(option);}
   const stored=read(PREFIX+'area');select.value=WEATHER_AREAS.some(area=>area.id===stored)?stored:'manila';
   let data=null,generation=0,loading=false,lastPaint='',pendingArea=null;
+  let cycling=read(PREFIX+'cycling')!==false,cycleTimer=null;
+  const cycleButton=root.querySelector('.weather-cycle');
   function render(force=false) {
     const now=Date.now(),view=weatherView(data,now);
     const signature=JSON.stringify([select.value,data?.fetchedAt,Math.floor(now/60000),loading]);
@@ -110,12 +112,27 @@ export function installAdminWeather(root) {
     } catch { /* Keep an available saved forecast; never interfere with tasks. */ }
     finally {clearTimeout(timer);if(request===generation) {loading=false;refresh.disabled=false;render(true);}}
   }
-  select.addEventListener('change',()=>{write(PREFIX+'area',select.value);void load();});
+  function startCycling() {
+    clearInterval(cycleTimer);cycleTimer=null;
+    cycleButton.textContent=cycling?'Pause cycling':'Resume cycling';
+    cycleButton.setAttribute('aria-pressed',String(cycling));
+    cycleButton.title='Automatically show the next weather location every 20 seconds';
+    if(!cycling || document.hidden) return;
+    cycleTimer=setInterval(()=>{
+      if(document.hidden || loading || document.activeElement===select) return;
+      const index=WEATHER_AREAS.findIndex(area=>area.id===select.value);
+      select.value=WEATHER_AREAS[(index+1)%WEATHER_AREAS.length].id;
+      void load();
+    },20000);
+  }
+  cycleButton.addEventListener('click',()=>{cycling=!cycling;write(PREFIX+'cycling',cycling);startCycling();});
+  select.addEventListener('change',()=>{cycling=false;write(PREFIX+'cycling',false);startCycling();write(PREFIX+'area',select.value);void load();});
   refresh.addEventListener('click',()=>{if(!loading) void load();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden) void load();});
+  document.addEventListener('visibilitychange',()=>{startCycling();if(!document.hidden) void load();});
   window.addEventListener('online',()=>{void load();});
   // Advance displayed forecast hours locally, without another API/database request.
   setInterval(()=>{if(!document.hidden) render();},60000);
+  startCycling();
   void load();
 }
 function boot() {installAdminWeather(document.getElementById('adminWeatherStrip'));}

@@ -13,6 +13,7 @@
 .weather-hours .weather-icon { width:22px; height:22px; vertical-align:middle; }
 .weather-hours b { vertical-align:middle; margin-left:3px; }
 .weather-meta { display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:10px; color:var(--nsca-muted); }
+.weather-buttons { display:flex; gap:6px; }
 .weather-meta button { flex:none; width:auto; min-width:0; margin:0; padding:4px 7px; border:1px solid var(--nsca-border); border-radius:5px; background:var(--nsca-bg); color:var(--nsca-text); font-size:10px; cursor:pointer; }
 .weather-meta button:disabled { opacity:.5; cursor:wait; }
 .weather-credit { white-space:nowrap; font-size:9px; }

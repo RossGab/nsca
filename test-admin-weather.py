@@ -70,5 +70,41 @@ with sync_playwright() as p:
  if os.environ.get('NSCA_WEATHER_PREVIEW'):
   page.set_viewport_size({'width':1440,'height':900})
   page.locator('#adminWeatherStrip').screenshot(path=os.environ['NSCA_WEATHER_PREVIEW'])
+ # Use a controlled browser clock to verify the real 20-second interval.
+ context.set_offline(False)
+ rotating=context.new_page()
+ rotating.clock.install(time=datetime(2026,12,9,6,30,tzinfo=timezone.utc))
+ calls=[]
+ def rotate_handler(route):
+  url=urlparse(route.request.url);path=url.path.lstrip('/')
+  if url.hostname=='api.met.no':calls.append(route.request.url);route.fulfill(status=200,json=forecast());return
+  if path=='test.html':route.fulfill(status=200,content_type='text/html',body=html)
+  elif path in ['admin-weather.js','admin-weather.css','admin-theme.css','admin-dark-mode.css']:route.fulfill(path=str(root/path))
+  else:route.fulfill(status=404,body='')
+ rotating.route('**/*',rotate_handler)
+ rotating.goto('https://rotate-weather.test/test.html',wait_until='networkidle')
+ rotating.get_by_text('28°C',exact=True).wait_for()
+ options=rotating.locator('#adminWeatherArea option').evaluate_all('(options)=>options.map(option=>option.value)')
+ for index in range(1,len(options)+2):
+  rotating.clock.fast_forward(20000)
+  rotating.wait_for_function('(id)=>document.querySelector("#adminWeatherArea").value===id',arg=options[index%len(options)])
+  rotating.wait_for_function('!document.querySelector(".weather-refresh").disabled')
+ assert len(calls)==len(options), 'Rotating back to a location must reuse its cached forecast'
+ rotating.get_by_role('button',name='Pause cycling',exact=True).click()
+ paused=rotating.locator('#adminWeatherArea').input_value()
+ rotating.clock.fast_forward(60000)
+ assert rotating.locator('#adminWeatherArea').input_value()==paused
+ rotating.get_by_role('button',name='Resume cycling',exact=True).click()
+ rotating.clock.fast_forward(19999)
+ assert rotating.locator('#adminWeatherArea').input_value()==paused
+ rotating.clock.fast_forward(1)
+ assert rotating.locator('#adminWeatherArea').input_value()!=paused
+ rotating.locator('#adminWeatherArea').select_option('pasig')
+ assert rotating.get_by_role('button',name='Resume cycling',exact=True).is_visible()
+ rotating.clock.fast_forward(60000)
+ assert rotating.locator('#adminWeatherArea').input_value()=='pasig'
+ assert len(calls)==len(options)
+ rotating.reload(wait_until='networkidle')
+ assert rotating.get_by_role('button',name='Resume cycling',exact=True).is_visible()
  browser.close()
 print('PASS: live-format forecast, PH hours, API caching, stale-request isolation, location persistence, independent task dates, failures/offline cache, reduced motion, light/dark and 320–1440px layouts.')
