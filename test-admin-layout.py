@@ -37,6 +37,10 @@ with sync_playwright() as p:
   AdminLayout.updateCounts(window.__FIRESTORE_TASKS__);
  }''')
  toggle.check()
+ assert page.locator('#adminLayoutSidebar .admin-display-controls').is_visible()
+ assert page.locator('#adminLayoutSidebar .app-danger-button').is_visible()
+ assert page.locator('.app-header-actions .admin-display-controls').count()==0
+ assert page.locator('.app-header-actions .app-danger-button').count()==0
  assert page.locator('#adminLayoutSidebar').is_visible()
  assert page.locator('.layout-company-logo').is_visible()
  assert page.locator('.layout-company-logo').evaluate('(image)=>image.complete && image.naturalWidth>0')
@@ -74,6 +78,8 @@ with sync_playwright() as p:
  page.locator('#adminThemeToggle').check()
  assert page.locator('html').get_attribute('data-admin-theme')=='dark'
  toggle.uncheck()
+ assert page.locator('.app-header-actions .admin-display-controls').is_visible()
+ assert page.locator('.app-header-actions .app-danger-button').is_visible()
  assert page.locator('.task-header').is_visible()
  assert page.locator('.layout-filter-content').is_visible()
  assert not page.locator('.layout-task-summary').is_visible()

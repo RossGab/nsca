@@ -7,6 +7,7 @@
   root.dataset.adminLayout = enabled ? 'new' : 'classic';
   let ready = false;
   let refreshFilters = () => {};
+  let positionDisplayControls = () => {};
 
   function apply(value, persist = false) {
     enabled = value;
@@ -15,6 +16,8 @@
     if (toggle) toggle.checked = enabled;
     if (persist) { try { localStorage.setItem(key, enabled ? 'new' : 'classic'); } catch {} }
     if (ready) {
+      if (enabled) document.getElementById('adminLayoutSidebar').hidden = false;
+      positionDisplayControls();
       document.getElementById('adminLayoutSidebar').hidden = !enabled;
       // Leaflet needs its existing container measured after a layout width change.
       requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
@@ -99,6 +102,21 @@
       nav.appendChild(section);
     }
     sidebar.appendChild(nav); document.body.prepend(sidebar);
+    const displayControls = document.querySelector('.admin-display-controls');
+    const logoutButton = document.querySelector('.app-header-actions .app-danger-button');
+    if (displayControls && logoutButton) {
+      const controlsAnchor = document.createComment('Display controls in classic layout');
+      const logoutAnchor = document.createComment('Logout in classic layout');
+      displayControls.before(controlsAnchor); logoutButton.before(logoutAnchor);
+      const footer = document.createElement('div'); footer.className = 'layout-sidebar-footer'; sidebar.appendChild(footer);
+      positionDisplayControls = () => {
+        const focused = document.activeElement;
+        const restoreFocus = displayControls.contains(focused) || focused === logoutButton;
+        if (enabled) footer.append(displayControls,logoutButton);
+        else {controlsAnchor.after(displayControls);logoutAnchor.after(logoutButton);}
+        if (restoreFocus) focused.focus({preventScroll:true});
+      };
+    }
     const filters = document.getElementById('baFilters');
     if (filters) {
       const content = document.createElement('div'); content.className = 'layout-filter-content'; content.id = 'adminLayoutFilterContent';

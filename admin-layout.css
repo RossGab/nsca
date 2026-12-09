@@ -22,6 +22,12 @@ html[data-admin-layout="new"] #adminLayoutSidebar:not([hidden]) { display:flex; 
 #adminLayoutSidebar button:hover, #adminLayoutSidebar button[aria-current] { background:#245eb2; }
 #adminLayoutSidebar .layout-menu { display:none; }
 .layout-nav-icon { width:18px; height:18px; flex-shrink:0; }
+html[data-admin-layout="new"] #adminLayoutSidebar { overflow:hidden; }
+#adminLayoutSidebar > nav { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.layout-sidebar-footer { flex:none; margin-top:auto; border-top:1px solid #ffffff22; padding-top:12px; }
+#adminLayoutSidebar .admin-display-controls { align-items:stretch; gap:2px; }
+#adminLayoutSidebar .admin-theme-control { color:#e6eefb; font-size:12px; }
+#adminLayoutSidebar .layout-sidebar-footer .app-danger-button { justify-content:center; margin-top:10px; background:#b83243; color:#fff; min-height:38px; }
 .layout-scope-count { margin-left:auto; padding:2px 6px; border-radius:5px; background:#ffffff24; color:#eef4ff; font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 html[data-admin-layout="new"] .app-header { border:0; border-radius:0; border-bottom:1px solid var(--nsca-border); box-shadow:none; background:transparent!important; padding:0 0 12px; margin-bottom:14px; min-height:0; gap:12px; }
 html[data-admin-layout="new"] :is(.app-logo,.app-eyebrow) { display:none; }
@@ -102,6 +108,8 @@ html[data-admin-layout="new"][data-admin-theme="dark"] .layout-view-task { color
   html[data-admin-layout="new"] body { padding:14px!important; }
   html[data-admin-layout="new"] #adminLayoutSidebar:not([hidden]) { position:static; width:auto; padding:14px; border-radius:10px; margin-bottom:16px; }
   #adminLayoutSidebar nav { display:none; grid-template-columns:1fr 1fr; gap:8px; }
+  #adminLayoutSidebar > nav { flex:none; overflow:visible; }
+  .layout-sidebar-footer { margin-top:14px; }
   #adminLayoutSidebar[data-expanded="true"] nav { display:grid; }
   #adminLayoutSidebar .layout-menu { display:block; width:auto; position:absolute; top:18px; right:18px; background:#245eb2; }
   .layout-brand { padding:0; }
