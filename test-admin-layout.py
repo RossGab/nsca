@@ -65,6 +65,14 @@ with sync_playwright() as p:
  assert not page.locator('.layout-filter-content').is_visible()
  page.set_viewport_size({'width':1440,'height':768})
  assert page.locator('#adminLayoutSidebar').evaluate('(e)=>e.scrollHeight<=e.clientHeight+1'), 'Sidebar should fit a typical desktop height'
+ # Every link and the footer must fit, rather than merely hiding a scrollbar.
+ for height in [900,768,720,700,640,621]:
+  page.set_viewport_size({'width':1440,'height':height})
+  sidebar=page.locator('#adminLayoutSidebar');nav=page.locator('#adminLayoutNavigation');footer=page.locator('.layout-sidebar-footer')
+  assert nav.evaluate('(e)=>e.scrollHeight<=e.clientHeight+1'), f'Navigation must not scroll at {height}'
+  assert nav.bounding_box()['y']+nav.bounding_box()['height']<=footer.bounding_box()['y']+1, f'Menu must not overlap footer at {height}'
+  assert footer.bounding_box()['y']+footer.bounding_box()['height']<=height, f'Footer must fit at {height}'
+ page.set_viewport_size({'width':1440,'height':768})
  assert page.locator('#layoutDownloadCount').inner_text()=='1'
  assert page.locator('#layoutPendingCount').inner_text()=='1'
  assert page.locator('#layoutTotalCount').inner_text()=='3'
