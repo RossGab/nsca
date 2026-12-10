@@ -192,6 +192,25 @@
       ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)
       : 'Not recorded');
     customer.append(name,id,assigned); summary.appendChild(customer);
+    if (String(task.status || '').toUpperCase() === 'COMPLETED' || String(task.workStatus || '').toLowerCase() === 'completed') {
+      const completedDate = document.createElement('small'); completedDate.className = 'layout-task-completed-date';
+      const recorded = task.correctedCompletedAt || task.completedAt;
+      let completedAt = null;
+      try {
+        if (recorded != null && recorded !== '') {
+          const value = typeof recorded.toDate === 'function' ? recorded.toDate()
+            : typeof recorded.toMillis === 'function' ? recorded.toMillis()
+            : typeof recorded.seconds === 'number' ? recorded.seconds * 1000
+            : typeof recorded._seconds === 'number' ? recorded._seconds * 1000 : recorded;
+          const parsed = new Date(value);
+          if (Number.isFinite(+parsed)) completedAt = parsed;
+        }
+      } catch (_) { /* Keep missing or invalid completion dates explicit. */ }
+      completedDate.textContent = 'Completed: ' + (completedAt
+        ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Manila'}).format(completedAt)
+        : 'Not recorded');
+      customer.appendChild(completedDate);
+    }
     for (const [label,value] of [['Driver',task.driverId],['BA',task.BA],['Job type',task.JOBTYPE],['Meter number',task.METERNUMBER]]) {
       const cell = document.createElement('div'); cell.className = 'layout-task-cell';
       const caption = document.createElement('small'); caption.textContent = label;
