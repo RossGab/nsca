@@ -457,7 +457,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.81</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.82</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -495,6 +495,7 @@ button {
   <div class="card done">
     <div class="big" id="doneCount">0</div>
     Completed Tasks
+    <small style="display:block;font-size:12px">Uploaded in selected dates</small>
   </div>
 </div>
 
@@ -690,7 +691,8 @@ button {
 
 <script type="module">
 import { selectDriverAppUsage } from "./driver-app-usage.js";
-import { completionHours } from "./admin-completion-hours.js";
+import { completionHours } from "./admin-completion-hours.js?v=82";
+import { createReceivedTaskLoader, receivedBounds, receivedTaskMillis, mergeReceivedView } from "./admin-received-tasks.js?v=82";
 import { finishedDrivers } from "./admin-finished-drivers.js";
 import { createAdminDriverPhotos } from "./admin-driver-photos.js";
 import { getAuth, signOut } from
@@ -707,6 +709,7 @@ import {
   where,
   limit,
   orderBy,
+  startAfter,
   writeBatch,
   updateDoc,
   deleteField,
@@ -1210,6 +1213,42 @@ function adminBAConstraint(values) {
 // The driver/status/config collections are isolated here so they are easy to change
 // if your Firestore schema uses different names.
 const TASK_COLLECTION = "TASK";
+
+// Keep uploaded-day results separate from the assigned-day cache used by Open tasks.
+let refreshReceivedTasks = false;
+const receivedOptions = () => ({from:DATE_FROM,to:DATE_TO,bas:[...ADMIN_SELECTED_BAS]});
+const receivedScope = options => 'received-extras-v1:' + JSON.stringify([...options.bas].sort());
+const receivedTasks = createReceivedTaskLoader({
+  timestampMillis:taskTimestampMillis,
+  readCache:options=>readTaskCache(options.from,options.to,receivedScope(options)),
+  writeCache:(options,tasks)=>writeTaskCache(options.from,options.to,tasks,{scope:receivedScope(options),full:true}),
+  async fetchPage({from,to,bas,side,format,cursor}) {
+    const {start,end}=receivedBounds(from,to);
+    const value=millis=>format==='timestamp' ? Timestamp.fromMillis(millis) : new Date(millis).toISOString();
+    const constraints=[adminBAConstraint(bas),where('completedAt','>=',value(start)),where('completedAt','<',value(end)),
+      where('assignedDate',side==='older' ? '<' : '>',side==='older' ? from : to),
+      orderBy('completedAt'),orderBy('assignedDate'),limit(1000)];
+    if(cursor) constraints.push(startAfter(cursor));
+    const snapshot=await getDocs(query(collection(db,TASK_COLLECTION),...constraints));
+    return {tasks:snapshot.docs.map(item=>normalizeAdminCachedTask({_key:item.id,...item.data()})),
+      reads:Math.max(1,snapshot.size),cursor:snapshot.size===1000 ? snapshot.docs[snapshot.size-1] : null};
+  }
+});
+function uploadedDayTasks() {
+  return mergeReceivedView(window.__FIRESTORE_TASKS__||[],receivedTasks.peek(receivedOptions()),DATE_FROM,DATE_TO,taskTimestampMillis);
+}
+async function ensureReceivedTasks(status) {
+  const options=receivedOptions(),key=JSON.stringify(options);
+  const force=refreshReceivedTasks;
+  const previous=receivedTasks.peek(options);
+  const loaded=await receivedTasks.load(options,{force});
+  if(key!==JSON.stringify(receivedOptions()) || CURRENT_STATUS!==status) return false;
+  refreshReceivedTasks=false;
+  if(previous!==loaded) renderGlobalBAFilters();
+  refreshDashboard();
+  return true;
+}
+
 const DRIVER_COLLECTION = "drivers";
 const DRIVER_STATUS_COLLECTION = "driverStatus";
 const ADMIN_ASSIGNED_SNAPSHOT_URL =
@@ -1300,8 +1339,10 @@ searchBox.addEventListener("input", e => {
   const container = document.getElementById("baFilters");
   const baBox = document.getElementById("baCheckboxes");
   const jobTypeBox = document.getElementById("jobTypeCheckboxes");
+  const filterTasks=[...(window.__FIRESTORE_TASKS__||[]),...receivedTasks.peek(receivedOptions())];
+  const availableBAs=new Set([...ALL_BA_FOR_DATE,...filterTasks.map(task=>task.BA).filter(Boolean)]);
   const availableJobTypes = new Set(
-    (window.__FIRESTORE_TASKS__ || [])
+    filterTasks
       .map(task => String(task.JOBTYPE || task.jobType || "").trim())
       .filter(Boolean)
   );
@@ -1309,14 +1350,14 @@ searchBox.addEventListener("input", e => {
   baBox.innerHTML = "";
   jobTypeBox.innerHTML = "";
 
-  if (!ALL_BA_FOR_DATE.size && !availableJobTypes.size) {
+  if (!availableBAs.size && !availableJobTypes.size) {
     container.style.display = "none";
     return;
   }
 
   container.style.display = "block";
 
-  [...ALL_BA_FOR_DATE].sort().forEach(ba => {
+  [...availableBAs].sort().forEach(ba => {
     const label = document.createElement("label");
     label.style.cssText =
       "font-size:13px;display:flex;align-items:center;gap:6px;";
@@ -1892,7 +1933,8 @@ window.showFinishedDrivers = function() {
 };
 
 window.refreshDashboard = function () {
-  window.AdminLayout?.updateCounts(window.__FIRESTORE_TASKS__ || []);
+  const uploadedTasks = uploadedDayTasks();
+  window.AdminLayout?.updateCounts(uploadedTasks);
   updateFinishedDrivers();
   if (!window.__FIRESTORE_TASKS__) {
     openCount.innerText = 0;
@@ -1922,7 +1964,8 @@ window.refreshDashboard = function () {
   });
 
   openCount.innerText = open;
-  doneCount.innerText = done;
+  doneCount.innerText = uploadedTasks.filter(task=>task.status === "COMPLETED").length;
+  doneCount.removeAttribute("title");
   slaOk.innerText = ok;
   slaWarn.innerText = warn;
   slaBreach.innerText = breach;
@@ -2724,6 +2767,7 @@ window.revertToPending = async function (taskKey) {
       cacheUpdate[k] = null;
     });
     await updateTasksInAllCaches({ [taskKey]: cacheUpdate });
+    receivedTasks.patch(taskKey,cacheUpdate);
 
     alert("✅ Task reset and returned to Task for Download");
 
@@ -3024,6 +3068,7 @@ window.syncAdminTasks = function () {
     return Promise.resolve();
   }
   if (adminTaskSyncRunning) return Promise.resolve();
+  refreshReceivedTasks = true;
   adminTaskSyncRunning = true;
   adminChangeCheckGeneration++;
   startAdminTaskChangeChecks(true);
@@ -3455,6 +3500,7 @@ window.showCachedTaskStatus = async function (status) {
 };
 
 window.loadTasks = async function (status) {
+  refreshReceivedTasks = true;
   if (!ADMIN_SELECTED_BAS.length) {
     await window.openAdminBAScope();
     return;
@@ -3613,12 +3659,31 @@ async function loadAdminPageFromFirestore(status) {
   updateFinishedDrivers();
   if (!window.__FIRESTORE_TASKS__) return;
 
+  const requiresUploadedTasks=status === "COMPLETED" || status === "SUMMARY" && DRIVER_SUMMARY_VIEW === "graphs";
+  if (!requiresUploadedTasks) {
+    // Open tasks remain usable while the completed-upload count loads independently.
+    ensureReceivedTasks(status).catch(error=>{
+      console.warn('Uploaded-day count unavailable:',error);
+      if(CURRENT_STATUS===status) {doneCount.innerText='Unavailable';doneCount.title='Click Last sync to retry loading uploaded tasks.';}
+    });
+  }
+  if (requiresUploadedTasks) {
+    try {
+      if (!await ensureReceivedTasks(status)) return;
+    } catch (error) {
+      console.error('Uploaded-day tasks could not be loaded:',error);
+      if(CURRENT_STATUS!==status) return;
+      taskList.innerHTML='<div class="card">Uploaded tasks could not be fully loaded. Click Last sync to try again.</div>';
+      document.getElementById('adminPagination').innerHTML='';
+      return;
+    }
+  }
   if (status === "SUMMARY") {
     renderDriverTaskSummary(window.__FIRESTORE_TASKS__);
     return;
   }
 
-  let tasks = window.__FIRESTORE_TASKS__.filter(t =>
+  let tasks = (status === "COMPLETED" ? uploadedDayTasks() : window.__FIRESTORE_TASKS__).filter(t =>
     status === "COMPLETED"
       ? t.status === "COMPLETED"
       : t.status !== "COMPLETED"
@@ -3646,7 +3711,7 @@ async function loadAdminPageFromFirestore(status) {
 
   if (status === "COMPLETED") {
     tasks.sort((a, b) => {
-      const timeDifference = completedTaskMillis(b) - completedTaskMillis(a);
+      const timeDifference = receivedTaskMillis(b,taskTimestampMillis) - receivedTaskMillis(a,taskTimestampMillis);
       if (timeDifference !== 0) return timeDifference;
       return String(b._key || "").localeCompare(String(a._key || ""));
     });
@@ -4055,16 +4120,19 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
   }).format(new Date()));
   const fullyCompleted = ([, counts]) => counts.completed > 0 && counts.pending === 0 && counts.fordownload === 0;
   const displayedRows = [...rows.filter(fullyCompleted), ...rows.filter(row => !fullyCompleted(row))];
-  const completion = completionHours(filteredTasks, DATE_FROM, DATE_TO, taskTimestampMillis);
+  const uploadedTasks = uploadedDayTasks()
+    .filter(task=>!FILTER_BA.size || FILTER_BA.has(task.BA))
+    .filter(task=>!FILTER_JOBTYPE.size || FILTER_JOBTYPE.has(task.JOBTYPE));
+  const completion = completionHours(uploadedTasks, DATE_FROM, DATE_TO, taskTimestampMillis,{basis:'uploaded'});
   const colors = ['#9878e5', '#3fa8e0', '#37b597', '#e4ab45', '#e37892'];
 
   taskList.innerHTML = `
     ${driverSummaryViewSwitcher()}
     <section class="summary-chart-card">
       <h3>Completed Tasks by Hour</h3>
-      <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Completed by date and hour in Philippine time. Newest dates first; ranges over five days combine the fifth day and older selected dates. Tasks are loaded by assigned date.</p>
+      <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Uploaded during the selected dates, by hour in Philippine time. Separate bars show the assigned dates; the fifth bar combines older assigned dates.</p>
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
-      <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly completions by date. Scroll horizontally for all hours.">
+      <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly uploads, separated by assigned date. Scroll horizontally for all hours.">
       <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,completion.groups.length*24*28)}px">
         ${Array.from({length:24},(_,hour)=>`<div class="transfer-hour${hour===currentHour ? ' completion-current-hour' : ''}" ${hour===currentHour ? 'aria-current="time" title="Current Philippine hour"' : ''}>
           <div class="completion-bars">${completion.groups.map((group,index)=>{
@@ -4079,7 +4147,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     </section>
     <section class="summary-chart-card">
       <h3>Driver Workload</h3>
-      <p class="summary-chart-note">Drivers with all tasks completed appear first. Within each group, the current table sort applies. Counts follow the selected dates, BA filter, and Job Type filter.</p>
+      <p class="summary-chart-note">Drivers with all tasks completed appear first. Workload uses assigned dates; the hourly chart uses upload dates. BA and Job Type filters apply to both.</p>
       <div class="workload-chart">
         ${displayedRows.length ? displayedRows.map(([driver, counts], index) => {
           const total = counts.fordownload + counts.pending + counts.completed;
@@ -4128,7 +4196,7 @@ window.setDriverSummaryView = function (view) {
     yesterday.setUTCDate(yesterday.getUTCDate() - 1);
     DRIVER_HEATMAP_ANCHOR = heatmapDateKey(yesterday);
   }
-  renderDriverTaskSummary(window.__FIRESTORE_TASKS__ || []);
+  loadAdminPageFromFirestore("SUMMARY");
 };
 
 window.sortDriverTaskSummary = function (key) {
@@ -4153,7 +4221,7 @@ window.showDriverTaskSummary = async function () {
   renderGlobalBAFilters();
 
   if (window.__FIRESTORE_TASKS__) {
-    renderDriverTaskSummary(window.__FIRESTORE_TASKS__);
+    await loadAdminPageFromFirestore("SUMMARY");
     return;
   }
 
@@ -4166,7 +4234,7 @@ window.showDriverTaskSummary = async function () {
       if (task.BA) ALL_BA_FOR_DATE.add(task.BA);
     });
     renderGlobalBAFilters();
-    renderDriverTaskSummary(tasks);
+    await loadAdminPageFromFirestore("SUMMARY");
     updateDataSourceStatus(`Showing ${tasks.length} cached task(s); click to sync changes`);
     return;
   }
@@ -4337,7 +4405,7 @@ function openBulkCorrectionDB() {
 
 window.openBulkCompletionCorrection = async function () {
   const idSet = new Set(FILTERED_TASK_IDS);
-  const tasks = (window.__FIRESTORE_TASKS__ || [])
+  const tasks = uploadedDayTasks()
     .filter(task => idSet.has(task._key) && task.status === "COMPLETED")
     .map(task => ({
       id: task._key,
