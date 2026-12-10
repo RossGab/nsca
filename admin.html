@@ -457,7 +457,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.82</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.83</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -691,7 +691,7 @@ button {
 
 <script type="module">
 import { selectDriverAppUsage } from "./driver-app-usage.js";
-import { completionHours } from "./admin-completion-hours.js?v=82";
+import { completionHours } from "./admin-completion-hours.js?v=83";
 import { createReceivedTaskLoader, receivedBounds, receivedTaskMillis, mergeReceivedView } from "./admin-received-tasks.js?v=82";
 import { finishedDrivers } from "./admin-finished-drivers.js";
 import { createAdminDriverPhotos } from "./admin-driver-photos.js";
@@ -4130,7 +4130,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     ${driverSummaryViewSwitcher()}
     <section class="summary-chart-card">
       <h3>Completed Tasks by Hour</h3>
-      <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Uploaded during the selected dates, by hour in Philippine time. Separate bars show the assigned dates; the fifth bar combines older assigned dates.</p>
+      <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Uploaded during the selected dates, by hour in Philippine time. Assigned dates run oldest to newest from left to right. When there are more than five dates, the leftmost bar combines older assigned dates.</p>
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
       <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly uploads, separated by assigned date. Scroll horizontally for all hours.">
       <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,completion.groups.length*24*28)}px">

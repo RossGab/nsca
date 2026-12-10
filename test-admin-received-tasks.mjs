@@ -16,11 +16,11 @@ const view=mergeReceivedView(assigned,extra,from,to,ts);
 assert.deepEqual(view.map(t=>t._key),['a','pending','b']);
 assert.equal(assigned.length,3);
 const chart=completionHours(view,from,to,ts,{basis:'uploaded'});
-assert.deepEqual(chart.groups.map(g=>g.label),['Assigned 2026-12-10','Assigned 2026-12-09']);
+assert.deepEqual(chart.groups.map(g=>g.label),['Assigned 2026-12-09','Assigned 2026-12-10']);
 assert.deepEqual(chart.groups.map(g=>g.counts[10]),[1,1]);
 assert.equal(completionHours([task('a',from,{correctedCompletedAt:'2026-12-09T05:00:00Z'})],from,to,ts,{basis:'uploaded'}).groups[0].counts[10],1);
 const many=completionHours(Array.from({length:7},(_,i)=>task(String(i),'2026-12-'+String(10-i).padStart(2,'0'))),from,to,ts,{basis:'uploaded'});
-assert.equal(many.groups.length,5);assert.equal(many.groups[4].counts[10],3);
+assert.equal(many.groups.length,5);assert.equal(many.groups[0].counts[10],3);assert.equal(many.groups.at(-1).label,'Assigned 2026-12-10');
 let time=1000000,calls=0,writes=0,fail=false;
 const loader=createReceivedTaskLoader({timestampMillis:ts,now:()=>time,readCache:async()=>null,writeCache:async()=>writes++,fetchPage:async job=>{
  calls++;if(fail)throw new Error('network');

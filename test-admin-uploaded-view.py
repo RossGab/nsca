@@ -56,6 +56,8 @@ with sync_playwright() as p:
  assert page.locator('#openCount').inner_text()=='1'
  page.evaluate('testGraph()')
  assert 'Assigned 2026-12-09' in page.locator('.chart-legend').first.inner_text()
+ assert page.locator('.chart-legend').first.locator('span').all_inner_texts()==['Assigned 2026-12-09','Assigned 2026-12-10']
+ assert 'Assigned 2026-12-10' in page.locator('.completion-column').nth(21).get_attribute('title')
  assert page.locator('.completion-column[title*="10:00-"][title*="1 completed"]').count()==2
  assert page.evaluate('queries.length')==4,'Switching tabs must reuse loaded results'
  assert page.evaluate('__FIRESTORE_TASKS__.length')==3,'Assigned dataset must remain unchanged'

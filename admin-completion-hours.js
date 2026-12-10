@@ -43,5 +43,7 @@ function uploadedHours(tasks,from,to,timestampMillis) {
   const groups=dates.slice(0,5).map((date,index)=>({label:index===4&&dates.length>5 ? 'Older assigned dates' : date==='unknown' ? 'Assigned date not recorded' : 'Assigned '+date,counts:Array(24).fill(0)}));
   const positions=new Map(dates.map((date,index)=>[date,Math.min(index,4)]));
   for(const entry of entries) groups[positions.get(entry.assigned)].counts[entry.hour]++;
+  // Display older assignments first and the latest assigned date on the right.
+  groups.reverse();
   return {groups,outside,missing,max:Math.max(0,...groups.flatMap(group=>group.counts))};
 }
