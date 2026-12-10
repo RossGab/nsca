@@ -14,7 +14,7 @@ assert((await read('www/driver-updates.js')).includes('Download update'));
 assert((await read('www/driver-updates.js')).includes('data-update-notes'), 'Update notices must contain release notes');
 const health=await read('www/driver-health-wip.js');
 assert(!/heap|performance\.memory|deviceMemory/i.test(health),'APK health must not show browser memory details');
-assert(health.includes('Your tasks waiting to upload:'));
+assert(health.includes('Uploads') && health.includes('Nothing waiting') && health.includes('healthStats'),'APK health must show the local upload queue');
 for (const match of html.matchAll(/(?:src|href)="\.\/([^"?#]+)(?:[?#][^"]*)?"/g)) {
   await access(new URL('www/' + match[1], import.meta.url));
 }

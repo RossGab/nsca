@@ -1,3 +1,4 @@
+import { healthRows } from './health-summary.mjs';
 import { registerPlugin } from '@capacitor/core';
 import { evaluateHealth,recentAppErrors } from './health-status.mjs';
 const camera=registerPlugin('DriverCamera');
@@ -10,26 +11,42 @@ if(mount) {
   const button=mount.querySelector('button'),panel=mount.querySelector('section');
   let busy=false,lastCheck=0,stats,device,pending=0,storageFailed=false,deviceFailed=false;
   const runtimeErrors=[];
-  const mb=value=>(value/1048576).toFixed(1)+' MB';
-  const details=document.createElement('div');panel.insertBefore(details,panel.firstChild);
-  const cameraLine=document.createElement('p'),memoryLine=document.createElement('p');
-  panel.append(cameraLine,memoryLine);
-  const limitation=document.createElement('p');limitation.textContent='Checks use saved data, recorded camera results, phone memory, GPS, file access, delivery readiness and recent app errors. They do not open the camera or predict every failure.';panel.append(limitation);
+  const symbols={good:'M5 12l4 4L19 6',attention:'M12 8v5m0 4h.01M12 3L2 21h20L12 3z',failed:'M6 6l12 12M18 6L6 18',unknown:'M5 12h14'};
+  const labels={good:'Good',attention:'Needs attention',failed:'Failed',unknown:'Not checked'};
+  const colors={good:'#15803d',attention:'#a16207',failed:'#b91c1c',unknown:'#64748b'};
+  function icon(state) {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2.5');
+    const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',symbols[state]);svg.append(path);return svg;
+  }
+  style.textContent+='#appHealthPanel .health-row{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 8px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:inherit}#appHealthPanel .health-row svg{width:20px;height:20px}#appHealthPanel .health-row strong{font-weight:600}#appHealthPanel .health-status{text-align:right;overflow-wrap:anywhere}#appHealthPanel .health-action{grid-column:2 / -1;margin:0;color:#475569;font-size:.93em}#appHealthPanel .health-row:last-child{border-bottom:0}';
+  panel.replaceChildren();
+  const list=document.createElement('div');panel.append(list);
+  const checked=document.createElement('p');checked.style.cssText='font-size:.86em;color:#64748b';panel.append(checked);
+  // Keep the existing indicator, but give it a symbol and a short summary too.
+  const dot=mount.querySelector('#appHealthDot');dot.style.cssText='width:20px;height:20px;flex:none;background:none;border-radius:0';
   function render() {
     const delivery=document.getElementById('deliveryReadinessBanner')?.dataset.state||'unknown';
     const errors=recentAppErrors([...(window.DriverStorageDiagnostics?.events()||[]),...runtimeErrors]);
-    const result=evaluateHealth({stats,storageFailed,device,deviceFailed,pending,delivery,errors,gps:window.DriverGpsHealth});
-    mount.querySelector('[data-label]').textContent='App health: '+result.label;
-    mount.querySelector('#appHealthDot').style.background=result.color;
-    panel.querySelector('[data-summary]').textContent=result.issues.length ? 'The following items need attention:' : result.unknown.length ? 'Some checks are not complete:' : 'All available checks passed.';
-    details.replaceChildren();
-    for(const text of [...result.issues.map(x=>x.text),...result.unknown,...result.access.info]) {const p=document.createElement('p');p.textContent=text;details.append(p);}
-    cameraLine.textContent='Camera: '+(deviceFailed ? 'check unavailable' : result.camera.problems.length ? 'problem recorded' : result.camera.tested ? 'photo capture succeeded in the recorded history' : result.camera.opened ? 'opened; capture not verified' : 'not tested yet');
-    memoryLine.textContent=device && !deviceFailed ? 'Phone memory available at last check: '+mb(device.availableMemory)+(device.lowMemory ? ' - low memory warning' : '') : 'Phone memory: check unavailable';
-    panel.querySelector('[data-storage]').textContent=stats && !storageFailed ? 'Saved app data: '+mb(stats.usage)+' / Device space free: '+mb(stats.freeBytes) : 'Saved data: not verified';
-    panel.querySelector('[data-records]').textContent=stats && !storageFailed ? 'Saved on this device: '+stats.tasks+' tasks / '+stats.photos+' photos' : '';
-    panel.querySelector('[data-uploads]').textContent=storageFailed ? '' : 'Your tasks waiting to upload: '+pending;
-    panel.querySelector('[data-checked]').textContent=lastCheck ? 'Last local check: '+new Date(lastCheck).toLocaleTimeString() : 'Waiting for local checks...';
+    const input={stats,storageFailed,device,deviceFailed,pending,delivery,errors,gps:window.DriverGpsHealth};
+    const result=evaluateHealth(input);
+    const rows=healthRows({...input,result});
+    const state=rows.some(row=>row.state==='failed') ? 'failed' : rows.some(row=>row.state==='attention') ? 'attention' : result.unknown.length ? 'unknown' : 'good';
+    mount.querySelector('[data-label]').textContent='App health: '+(state==='unknown' ? 'Checks incomplete' : labels[state]);
+    dot.style.color=colors[state];dot.replaceChildren(icon(state));
+    list.replaceChildren();
+    for(const row of rows) {
+      const item=document.createElement('div');item.className='health-row';item.dataset.state=row.state;
+      const mark=icon(row.state);mark.style.color=colors[row.state];
+      const name=document.createElement('strong');name.textContent=row.name;
+      const status=document.createElement('span');status.className='health-status';status.textContent=row.text;status.style.color=colors[row.state];
+      status.setAttribute('aria-label',labels[row.state]+': '+row.text);
+      item.append(mark,name,status);
+      if(row.action) {const action=document.createElement('p');action.className='health-action';action.textContent=row.action;item.append(action);}
+      list.append(item);
+    }
+    checked.textContent=lastCheck ? 'Checked '+new Date(lastCheck).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : 'Checking...';
   }
   function bounded(operation) {
     let timer;
