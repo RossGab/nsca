@@ -78,6 +78,18 @@ with sync_playwright() as p:
  assert page.locator('#layoutTotalCount').inner_text()=='3'
  assert page.locator('.layout-task-summary').is_visible()
  assert page.locator('.layout-task-date').inner_text()=='Assigned: 05 Dec 2026'
+ ratings=page.evaluate("""() => {
+  const rate=task=>{const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{});return {text:card.querySelector('.layout-completion-rating')?.textContent||null,feedback:!!card.querySelector('.layout-completion-feedback')};};
+  const base={status:'COMPLETED',assignedDate:'2026-12-01'};
+  return [1,3,4,5,6].map(day=>rate({...base,completedAt:'2026-12-'+String(day).padStart(2,'0')+'T12:00:00Z'})).concat([
+    rate({...base,completedAt:'2026-12-03T16:30:00Z'}),
+    rate({...base,completedAt:'2026-12-02T00:00:00Z',correctedCompletedAt:{seconds:Date.parse('2026-12-05T00:00:00Z')/1000}}),
+    rate({...base,completedAt:'2026-11-30T00:00:00Z'}),
+    rate({...base,completedAt:'bad-date'}),rate({...base,status:'PENDING'})]);
+ }""")
+ assert [x['text'] for x in ratings]==['Day 1 - Good','Day 3 - Good','Day 4 - Acceptable','Day 5 - Needs feedback','Day 6 - Needs feedback','Day 4 - Acceptable','Day 5 - Needs feedback','Completion rating unavailable','Completion rating unavailable',None]
+ assert [x['feedback'] for x in ratings]==[False,False,False,True,True,False,True,False,False,False]
+
  page.locator('.layout-view-task').click()
  assert page.locator('.task-details').is_visible()
  page.locator('.task-details input').fill('Keep this unsaved draft')

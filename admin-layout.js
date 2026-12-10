@@ -210,6 +210,26 @@
         ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Manila'}).format(completedAt)
         : 'Not recorded');
       customer.appendChild(completedDate);
+      const rating = document.createElement('small'); rating.className = 'layout-completion-rating';
+      let days = null;
+      if (valid && completedAt) {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+          year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Manila'
+        }).formatToParts(completedAt).map(part => [part.type,part.value]));
+        const completedDay = Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day));
+        const count = Math.round((completedDay - +date) / 86400000) + 1;
+        if (count >= 1) days = count;
+      }
+      const category = days === null ? 'unknown' : days <= 3 ? 'good' : days === 4 ? 'acceptable' : 'late';
+      rating.dataset.rating = category;
+      rating.textContent = days === null ? 'Completion rating unavailable'
+        : `Day ${days} - ${category === 'good' ? 'Good' : category === 'acceptable' ? 'Acceptable' : 'Needs feedback'}`;
+      rating.title = 'Calendar days in Philippine time. Assigned date counts as day 1.';
+      customer.appendChild(rating);
+      if (category === 'late') {
+        const feedback = document.createElement('small'); feedback.className = 'layout-completion-feedback';
+        feedback.textContent = 'Feedback needed: why was it late?'; customer.appendChild(feedback);
+      }
     }
     for (const [label,value] of [['Driver',task.driverId],['BA',task.BA],['Job type',task.JOBTYPE],['Meter number',task.METERNUMBER]]) {
       const cell = document.createElement('div'); cell.className = 'layout-task-cell';

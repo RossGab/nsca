@@ -90,6 +90,11 @@ html[data-admin-layout="new"] .layout-task-summary { display:grid; grid-template
 .layout-task-customer { display:flex; flex-direction:column; gap:5px; min-width:0; }
 .layout-task-customer strong { font-size:13px; }
 .layout-task-customer small { color:var(--nsca-muted); overflow-wrap:anywhere; font-size:10px; }
+.layout-task-customer .layout-completion-rating { display:table; padding:3px 7px; border-radius:5px; font-weight:600; }
+.layout-completion-rating[data-rating="good"] { color:#205c34; background:#e4f3e9; }
+.layout-completion-rating[data-rating="acceptable"] { color:#805815; background:#fff1cc; }
+.layout-completion-rating[data-rating="late"] { color:#9f252b; background:#ffe8e9; }
+.layout-completion-rating[data-rating="unknown"] { color:var(--nsca-muted); background:transparent; }
 .layout-task-cell { display:flex; flex-direction:column; gap:5px; overflow-wrap:anywhere; }
 .layout-task-cell small { font-size:10px; color:var(--nsca-muted); }
 .layout-status { padding:5px 8px; border-radius:5px; text-align:center; font-size:11px; }
