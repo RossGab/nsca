@@ -178,6 +178,27 @@
     }
   }
 
+  const completionDayFormat = new Intl.DateTimeFormat('en-GB',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Manila'});
+  function completionRating(task) {
+    const key=String(task.assignedDate||'').trim();
+    const assigned=/^\d{4}-\d{2}-\d{2}$/.test(key) ? new Date(key+'T00:00:00Z') : null;
+    let days=null;
+    try {
+      const raw=task.correctedCompletedAt||task.completedAt;
+      if(assigned && Number.isFinite(+assigned) && assigned.toISOString().slice(0,10)===key && raw!=null && raw!=='') {
+        const value=typeof raw.toDate==='function' ? raw.toDate() : typeof raw.toMillis==='function' ? raw.toMillis()
+          : typeof raw.seconds==='number' ? raw.seconds*1000 : typeof raw._seconds==='number' ? raw._seconds*1000 : raw;
+        const completed=new Date(value);
+        if(Number.isFinite(+completed)) {
+          const parts=Object.fromEntries(completionDayFormat.formatToParts(completed).map(p=>[p.type,p.value]));
+          const count=Math.round((Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)) - +assigned)/86400000)+1;
+          if(count>=1) days=count;
+        }
+      }
+    } catch(_) {}
+    return {days,category:days===null ? 'unknown' : days<=3 ? 'good' : days===4 ? 'acceptable' : 'late'};
+  }
+
   function addTaskSummary(container, task, open) {
     // Both layouts share the original detail editor and photo actions; never clone them.
     const summary = document.createElement('div'); summary.className = 'layout-task-summary layout-only';
@@ -211,16 +232,7 @@
         : 'Not recorded');
       customer.appendChild(completedDate);
       const rating = document.createElement('small'); rating.className = 'layout-completion-rating';
-      let days = null;
-      if (valid && completedAt) {
-        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
-          year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Manila'
-        }).formatToParts(completedAt).map(part => [part.type,part.value]));
-        const completedDay = Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day));
-        const count = Math.round((completedDay - +date) / 86400000) + 1;
-        if (count >= 1) days = count;
-      }
-      const category = days === null ? 'unknown' : days <= 3 ? 'good' : days === 4 ? 'acceptable' : 'late';
+      const {days,category} = completionRating(task);
       rating.dataset.rating = category;
       rating.textContent = days === null ? 'Completion rating unavailable'
         : `Day ${days} - ${category === 'good' ? 'Good' : category === 'acceptable' ? 'Acceptable' : 'Needs feedback'}`;
@@ -250,5 +262,5 @@
     });
     summary.appendChild(button); container.prepend(summary);
   }
-  window.AdminLayout = {updateCounts,addTaskSummary,refreshFilters: () => refreshFilters()};
+  window.AdminLayout = {updateCounts,addTaskSummary,completionRating,refreshFilters: () => refreshFilters()};
 })();
