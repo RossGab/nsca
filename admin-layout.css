@@ -105,6 +105,16 @@ html[data-admin-layout="new"] .layout-task-summary { display:grid; grid-template
 .completion-rating-filters [data-rating="late"] { background:#ffe8e9;color:#9f252b; }
 .completion-rating-filters .completion-rating-filter[aria-pressed="true"] { border-color:#397bd2;box-shadow:0 0 0 1px #397bd2; }
 .completion-rating-filter:focus-visible { outline:3px solid #397bd2;outline-offset:3px; }
+.performance-driver-filter { display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px; }
+.performance-driver-filter select { width:auto;max-width:100%;padding:7px;border:1px solid var(--nsca-border,#cbd5e1);border-radius:6px; }
+.performance-driver-summary { margin-top:16px; }
+.performance-driver-summary summary { cursor:pointer;font-weight:600;padding:8px 0; }
+.performance-table-scroll { max-width:100%;overflow-x:auto; }
+.performance-driver-summary table { width:100%;border-collapse:collapse;font-size:12px; }
+.performance-driver-summary :is(th,td) { text-align:left;padding:8px;border-bottom:1px solid var(--nsca-border,#cbd5e1); }
+.performance-driver-summary button { width:auto;margin:0;padding:4px 0;background:transparent;color:var(--nsca-accent,#246ac2);text-align:left; }
+.performance-matches { margin:14px 0 0;font-size:13px;font-weight:600; }
+html[data-admin-layout="new"] .performance-classic-rating { display:none; }
 .layout-task-cell { display:flex; flex-direction:column; gap:5px; overflow-wrap:anywhere; }
 .layout-task-cell small { font-size:10px; color:var(--nsca-muted); }
 .layout-status { padding:5px 8px; border-radius:5px; text-align:center; font-size:11px; }
@@ -124,7 +134,7 @@ html[data-admin-layout="new"][data-admin-theme="dark"] .layout-view-task { color
   html[data-admin-layout="new"] #adminLayoutSidebar:not([hidden]) { padding:10px; }
   #adminLayoutSidebar section { padding:4px 0; }
   #adminLayoutSidebar h2 { font-size:9px; margin-bottom:3px; }
-  #adminLayoutSidebar button { min-height:28px; padding:4px 8px; font-size:11.5px; }
+  #adminLayoutSidebar button { min-height:26px; padding:3px 8px; font-size:11.5px; }
   .layout-brand { padding-bottom:10px; }
   .layout-company-logo { width:40px; height:40px; }
   .layout-brand strong { font-size:24px; }

@@ -26,7 +26,7 @@ with sync_playwright() as p:
  assert toggle.bounding_box()['y']>page.locator('#adminThemeToggle').bounding_box()['y']
  page.evaluate('''() => {
   window.calls=[];
-  for(const name of ['showAllOpenTasks','showCompletedTasks','showTaskSearch','toggleLiveMap','showDriverTaskSummary','openReport','openAdminBAScope']) window[name]=()=>calls.push(name);
+  for(const name of ['showAllOpenTasks','showCompletedTasks','showCompletionPerformance','showTaskSearch','toggleLiveMap','showDriverTaskSummary','openReport','openAdminBAScope']) window[name]=()=>calls.push(name);
   const taskList=document.getElementById('taskList'); taskList.innerHTML='';
   const task={_key:'TASK_EXAMPLE_126',assignedDate:'2026-12-05',CUSTOMERNAME:'JOSIE CUEVAS',driverId:'OSMENIO LEGASPE',BA:'MMS CRS',JOBTYPE:'DWOLRES',METERNUMBER:'1518660821',status:'PENDING'};
   const card=document.createElement('div');card.className='task pending';

@@ -456,7 +456,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.78</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.79</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -515,6 +515,7 @@ button {
   <button id="adminBAScopeBtn" class="assign" onclick="openAdminBAScope()">⚙ Admin BA Scope</button>
   <button class="assign" onclick="location.href='upload-task.html'">⬆ Upload Driver Export</button>
   <button type="button" class="assign" onclick="location.href='driver_payroll/index.html'">Driver Payroll Confirmation</button>
+  <button class="assign" onclick="showCompletionPerformance()">Completion Performance</button>
   <button class="assign" onclick="openReport()">📊 Report</button>
   <button
     id="dataSourceStatusBtn"
@@ -1231,7 +1232,7 @@ const EDITABLE_FIELDS = [
 
 
 let CURRENT_STATUS = null;
-let COMPLETION_RATING_FILTER = "all";
+let PERFORMANCE_RATING_FILTER = "all";
 let FILTER_BA = new Set();
 let FILTER_JOBTYPE = new Set();
 let TASK_FILTER_MODE = "ba";
@@ -2986,7 +2987,6 @@ document.getElementById("globalTaskSearchInput").addEventListener("keydown", eve
 });
   
 window.showCompletedTasks = function () {
-  COMPLETION_RATING_FILTER = "all";
   closeTaskSearchView();
   // ✅ STEP 4
   searchWrapper.style.display = "block";
@@ -3570,28 +3570,88 @@ window.loadTasks = async function (status) {
   }
 };
 
-function renderCompletionDashboard(counts) {
+window.showCompletionPerformance = function () {
+  closeTaskSearchView();
+  CURRENT_STATUS='PERFORMANCE'; PERFORMANCE_RATING_FILTER='all'; ADMIN_CURRENT_PAGE=0;
+  FILTER_DRIVER=null; MAP_VISIBLE=false;
+  mapContainer.style.display='none';taskList.style.display='block';
+  searchWrapper.style.display='block';baFilters.style.display='block';
+  renderGlobalBAFilters();
+  renderCompletionPerformance(window.__FIRESTORE_TASKS__ || []);
+};
+
+function renderCompletionPerformance(loaded) {
+  let base=excludeDeletedTasks(loaded).filter(task=>task.status==='COMPLETED');
+  if(SEARCH_TERM) base=base.filter(task=>Object.values(task).some(value=>String(value||'').toLowerCase().includes(SEARCH_TERM)));
+  if(FILTER_BA.size) base=base.filter(task=>FILTER_BA.has(task.BA));
+  if(FILTER_JOBTYPE.size) base=base.filter(task=>FILTER_JOBTYPE.has(task.JOBTYPE));
+  const driverName=task=>String(task.driverId||task.agentId||'Unassigned');
+  const drivers=[...new Set(base.map(driverName))].sort((a,b)=>a.localeCompare(b));
+  if(FILTER_DRIVER) base=base.filter(task=>driverName(task)===FILTER_DRIVER);
+  const counts={all:base.length,good:0,acceptable:0,late:0,unknown:0},byDriver=new Map(),matching=[];
+  for(const task of base) {
+    const rating=window.AdminLayout?.completionRating(task)||{category:'unknown',days:null};
+    counts[rating.category]++;
+    const name=driverName(task),row=byDriver.get(name)||{all:0,good:0,acceptable:0,late:0,unknown:0};
+    row.all++;row[rating.category]++;byDriver.set(name,row);
+    if(PERFORMANCE_RATING_FILTER==='all' || rating.category===PERFORMANCE_RATING_FILTER) matching.push(task);
+  }
+  matching.sort((a,b)=>completedTaskMillis(b)-completedTaskMillis(a)||String(a._key).localeCompare(String(b._key)));
+  FILTERED_TASK_IDS=matching.map(task=>task._key);
+  const totalPages=Math.max(1,Math.ceil(matching.length/ADMIN_PAGE_SIZE));
+  ADMIN_CURRENT_PAGE=Math.min(ADMIN_CURRENT_PAGE,totalPages-1);
+  renderAdminTasks(matching.slice(ADMIN_CURRENT_PAGE*ADMIN_PAGE_SIZE,(ADMIN_CURRENT_PAGE+1)*ADMIN_PAGE_SIZE));
+  renderAdminPagination();
   const panel=document.createElement('section');panel.className='card completion-rating-dashboard';
-  const heading=document.createElement('h2');heading.textContent='Completion overview';panel.append(heading);
-  const hint=document.createElement('p');hint.className='small';hint.textContent='Selected assigned dates: '+DATE_FROM+' to '+DATE_TO+'. Calendar days; assigned date is day 1.';panel.append(hint);
+  const heading=document.createElement('h2');heading.textContent='Completion Performance';panel.append(heading);
+  const hint=document.createElement('p');hint.className='small';
+  hint.textContent='Already-loaded tasks / Assigned dates: '+DATE_FROM+' to '+DATE_TO+'. No extra database reads.';panel.append(hint);
+  const rule=document.createElement('p');rule.className='small';rule.textContent='Calendar days. Assigned date is day 1.';panel.append(rule);
+  const label=document.createElement('label');label.className='performance-driver-filter';label.textContent='Driver ';
+  const select=document.createElement('select');select.setAttribute('aria-label','Completion performance driver');
+  const driverOptions=FILTER_DRIVER && !drivers.includes(FILTER_DRIVER) ? [FILTER_DRIVER,...drivers] : drivers;
+  for(const name of ['',...driverOptions]) {const option=document.createElement('option');option.value=name;option.textContent=name||'All drivers';select.append(option);}
+  select.value=FILTER_DRIVER||'';
+  select.addEventListener('change',()=>{FILTER_DRIVER=select.value||null;ADMIN_CURRENT_PAGE=0;renderCompletionPerformance(window.__FIRESTORE_TASKS__||[]);});
+  label.append(select);panel.append(label);
   const filters=document.createElement('div');filters.className='completion-rating-filters';
   const choices=[['all','All completed',''],['good','Good','Days 1-3'],['acceptable','Acceptable','Day 4'],['late','Needs feedback','Day 5 onward']];
-  if(counts.unknown) choices.push(['unknown','Unrated','Missing or invalid dates']);
-  for(const [key,label,detail] of choices) {
-    const button=document.createElement('button');button.type='button';button.dataset.rating=key;
-    button.className='completion-rating-filter';button.setAttribute('aria-pressed',String(COMPLETION_RATING_FILTER===key));
-    const name=document.createElement('span');name.textContent=label;
+  if(counts.unknown || PERFORMANCE_RATING_FILTER==='unknown') choices.push(['unknown','Unrated','Missing or invalid dates']);
+  for(const [key,text,detail] of choices) {
+    const button=document.createElement('button');button.type='button';button.dataset.rating=key;button.className='completion-rating-filter';
+    button.setAttribute('aria-pressed',String(PERFORMANCE_RATING_FILTER===key));
+    const name=document.createElement('span');name.textContent=text;
     const count=document.createElement('strong');count.textContent=counts[key].toLocaleString();
-    const caption=document.createElement('small');caption.textContent=detail;
+    const caption=document.createElement('small');caption.textContent=(detail ? detail+' / ' : '')+(counts.all ? Math.round(100*counts[key]/counts.all) : 0)+'%';
     button.append(name,count,caption);
-    button.addEventListener('click',()=>{COMPLETION_RATING_FILTER=key;ADMIN_CURRENT_PAGE=0;loadAdminPageFromFirestore('COMPLETED');});
-    filters.append(button);
+    button.addEventListener('click',()=>{PERFORMANCE_RATING_FILTER=key;ADMIN_CURRENT_PAGE=0;renderCompletionPerformance(window.__FIRESTORE_TASKS__||[]);});filters.append(button);
   }
-  panel.append(filters);taskList.prepend(panel);
+  panel.append(filters);
+  if(byDriver.size) {
+    const details=document.createElement('details');details.className='performance-driver-summary';
+    const summary=document.createElement('summary');summary.textContent='Driver summary ('+byDriver.size+') - all ratings';details.append(summary);
+    details.addEventListener('toggle',()=>{
+      if(!details.open || details.querySelector('table')) return;
+      const scroll=document.createElement('div');scroll.className='performance-table-scroll';
+      const table=document.createElement('table'),head=document.createElement('thead'),body=document.createElement('tbody'),header=document.createElement('tr');
+      for(const text of ['Driver','Good','Acceptable','Needs feedback','Unrated','Total']) {const cell=document.createElement('th');cell.textContent=text;cell.scope='col';header.append(cell);}
+      head.append(header);table.append(head,body);
+      for(const [name,row] of [...byDriver].sort((a,b)=>b[1].late-a[1].late||a[0].localeCompare(b[0]))) {
+        const tr=document.createElement('tr'),driver=document.createElement('td'),button=document.createElement('button');
+        button.type='button';button.textContent=name;button.addEventListener('click',()=>{FILTER_DRIVER=name;ADMIN_CURRENT_PAGE=0;renderCompletionPerformance(window.__FIRESTORE_TASKS__||[]);});driver.append(button);tr.append(driver);
+        for(const key of ['good','acceptable','late','unknown','all']) {const cell=document.createElement('td');cell.textContent=row[key].toLocaleString();tr.append(cell);}body.append(tr);
+      }
+      scroll.append(table);details.append(scroll);
+    });panel.append(details);
+  }
+  const matches=document.createElement('p');matches.className='performance-matches';matches.textContent=matching.length.toLocaleString()+' matching completed tasks';panel.append(matches);
+  if(!loaded.length) {const empty=document.createElement('p');empty.textContent='No tasks loaded. Open tasks or Completed can load your data; then return here.';panel.append(empty);}
+  taskList.prepend(panel);
 }
 
 async function loadAdminPageFromFirestore(status) {
   updateFinishedDrivers();
+  if(status==='PERFORMANCE') {renderCompletionPerformance(window.__FIRESTORE_TASKS__||[]);return;}
   if (!window.__FIRESTORE_TASKS__) return;
 
   if (status === "SUMMARY") {
@@ -3635,25 +3695,12 @@ async function loadAdminPageFromFirestore(status) {
 
   if (status !== "COMPLETED") tasks.sort(compareTaskUploadsNewestFirst);
 
-  let completionCounts=null;
-  if(status==='COMPLETED') {
-    completionCounts={all:tasks.length,good:0,acceptable:0,late:0,unknown:0};
-    const ratedTasks=[];
-    for(const task of tasks) {
-      const category=window.AdminLayout?.completionRating(task).category || 'unknown';
-      completionCounts[category]++;
-      if(COMPLETION_RATING_FILTER==='all' || category===COMPLETION_RATING_FILTER) ratedTasks.push(task);
-    }
-    tasks=ratedTasks;
-  }
-
   FILTERED_TASK_IDS = tasks.map(t => t._key);
 
   const start = ADMIN_CURRENT_PAGE * ADMIN_PAGE_SIZE;
   const pageTasks = tasks.slice(start, start + ADMIN_PAGE_SIZE);
 
   renderAdminTasks(pageTasks);
-  if(completionCounts) renderCompletionDashboard(completionCounts);
   renderAdminPagination();
 }
 
@@ -4287,7 +4334,13 @@ function renderAdminTasks(tasks) {
         details.style.display === "none" ? "block" : "none";
     };
 
-    window.AdminLayout?.addTaskSummary(div, t, () => header.click());
+    window.AdminLayout?.addTaskSummary(div, t, () => header.click(), {showRating:CURRENT_STATUS==='PERFORMANCE'});
+    if(CURRENT_STATUS==='PERFORMANCE') {
+      const rating=window.AdminLayout?.completionRating(t);
+      const line=document.createElement('div');line.className='small performance-classic-rating';
+      line.textContent=rating?.days ? 'Day '+rating.days+' - '+({good:'Good',acceptable:'Acceptable',late:'Needs feedback'}[rating.category]||'Unrated') : 'Unrated';
+      header.append(line);
+    }
 
     taskList.appendChild(div);
   });

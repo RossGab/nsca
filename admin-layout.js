@@ -31,7 +31,7 @@
       ['Live map', 'toggleLiveMap'], ['Driver task summary', 'showDriverTaskSummary']
     ]],
     ['People', [['Add driver', 'add-driver.html'], ['Driver configuration', 'config.html']]],
-    ['Reports', [['Reports', 'openReport'], ['Upload driver export', 'upload-task.html'],
+    ['Reports', [['Completion Performance', 'showCompletionPerformance'], ['Reports', 'openReport'], ['Upload driver export', 'upload-task.html'],
       ['Driver payroll confirmation', 'driver_payroll/index.html']]],
     ['Administration', [['Admin BA scope', 'openAdminBAScope']]]
   ];
@@ -45,6 +45,7 @@
     showDriverTaskSummary: '<path d="M4 21V11h4v10m4 0V3h4v18m4 0v-7h3v7M2 21h21"/>',
     'add-driver.html': '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m4-13v8m-4-4h8"/>',
     'config.html': '<path d="m9 3 1-2h4l1 2 3 2 2 1v4l-2 1v3l2 1v4l-3 1-2 2h-4l-1-2-3-2-2-1v-4l2-1V8L3 7V3l3-1z" transform="translate(2 2) scale(.82)"/><circle cx="12" cy="12" r="3"/>',
+    showCompletionPerformance: '<path d="M4 3v18h17M8 16l4-5 4 2 5-8"/>',
     openReport: '<path d="M4 3v18h17M9 17v-5m5 5V7m5 10v-8"/>',
     'upload-task.html': '<path d="M5 16v5h14v-5M12 16V3m-5 5 5-5 5 5"/>',
     'driver_payroll/index.html': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-6 5h6"/><circle cx="16" cy="14" r=".6"/>',
@@ -199,7 +200,7 @@
     return {days,category:days===null ? 'unknown' : days<=3 ? 'good' : days===4 ? 'acceptable' : 'late'};
   }
 
-  function addTaskSummary(container, task, open) {
+  function addTaskSummary(container, task, open, {showRating=true}={}) {
     // Both layouts share the original detail editor and photo actions; never clone them.
     const summary = document.createElement('div'); summary.className = 'layout-task-summary layout-only';
     const customer = document.createElement('div'); customer.className = 'layout-task-customer';
@@ -231,6 +232,7 @@
         ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Manila'}).format(completedAt)
         : 'Not recorded');
       customer.appendChild(completedDate);
+      if(showRating) {
       const rating = document.createElement('small'); rating.className = 'layout-completion-rating';
       const {days,category} = completionRating(task);
       rating.dataset.rating = category;
@@ -241,6 +243,7 @@
       if (category === 'late') {
         const feedback = document.createElement('small'); feedback.className = 'layout-completion-feedback';
         feedback.textContent = 'Feedback needed: why was it late?'; customer.appendChild(feedback);
+      }
       }
     }
     for (const [label,value] of [['Driver',task.driverId],['BA',task.BA],['Job type',task.JOBTYPE],['Meter number',task.METERNUMBER]]) {
