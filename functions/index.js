@@ -62,6 +62,8 @@ exports.createTaskViewerUser = functions.https.onCall(async (data, context) => {
 
 const { onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const completionSummaries = require("./driver-completion-summaries");
 const { getFirestore, Timestamp, FieldPath, Filter } = require("firebase-admin/firestore");
 const sharp = require("sharp");
 const ExcelJS = require("exceljs");
@@ -1584,5 +1586,38 @@ exports.listCompletedViewerTasks = onRequest({
   } catch (error) {
     console.error("Completed Task Viewer request failed", error);
     return res.status(502).json({ error: "Could not load completed tasks. Please try again." });
+  }
+});
+
+// Named database, retry-safe ledger, and no task writes from the summary trigger.
+exports.updateDriverCompletionSummary = onDocumentWritten({
+  document:'TASK/{taskId}',database:REPORT_DATABASE_ID,region:'asia-southeast1',
+  retry:true,maxInstances:10,concurrency:10,timeoutSeconds:120,memory:'256MiB'
+},async event=> {
+  if(!event.data) return;
+  const before=completionSummaries.project(event.params.taskId,event.data.before.exists ? event.data.before.data() : null);
+  const after=completionSummaries.project(event.params.taskId,event.data.after.exists ? event.data.after.data() : null);
+  if(completionSummaries.same(before,after)) return;
+  await completionSummaries.reconcile(getFirestore(REPORT_DATABASE_ID),event.params.taskId);
+});
+
+exports.readDriverCompletionPerformance = onRequest({
+  region:'asia-southeast1',cors:false,maxInstances:5,concurrency:20,timeoutSeconds:120,memory:'256MiB'
+},async (req,res)=> {
+  const allowed=setReportCors(req,res);
+  if(req.method==='OPTIONS') {res.status(allowed ? 204 : 403).end();return;}
+  if(req.method!=='POST'||!allowed) {res.status(403).json({error:'Request not allowed.'});return;}
+  try {
+    // Match the existing read-only dashboard access model. Validate a token when supplied.
+    if(req.get('authorization')) await photoCorrectionRequestUser(req);
+    const db=getFirestore(REPORT_DATABASE_ID),body=req.body||{};
+    const result=body.mode==='details'
+      ? await completionSummaries.readDetails(db,body,FieldPath)
+      : await completionSummaries.readSummaries(db,body,FieldPath);
+    res.set('Cache-Control','no-store');res.json(result);
+  } catch(error) {
+    console.error('Completion performance read failed',error);
+    const authError=String(error.code||'').startsWith('auth/') || error.message==='AUTH_INVALID';
+    res.status(authError ? 401 : 400).json({error:authError ? 'Your sign-in expired. Sign in again.' : error.message||'Unable to load summaries.'});
   }
 });

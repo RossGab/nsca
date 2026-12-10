@@ -1,69 +1,59 @@
 from pathlib import Path
+import json
+from urllib.parse import urlparse,unquote
 from playwright.sync_api import sync_playwright
-
-root = Path(__file__).resolve().parent
-html = (root / 'admin.html').read_text(encoding='utf-8')
-layout = (root / 'admin-layout.js').read_text(encoding='utf-8')
-rating = layout[layout.index('  const completionDayFormat ='):layout.index('  function addTaskSummary(')]
-dashboard = html[html.index('window.showCompletionPerformance ='):html.index('function renderDriverTaskSummary(')]
+root=Path(__file__).resolve().parent
+rows=[dict(id='a'*64,date='2026-12-01',driverId='ONE',ba='A',jobType='NOD',all=4,good=2,acceptable=1,late=1,unknown=0),dict(id='b'*64,date='2026-12-02',driverId='TWO',ba='B',jobType='BILLING',all=1,good=1,acceptable=0,late=0,unknown=0)]
+calls=[]
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel='msedge', headless=True)
-    page = browser.new_page(viewport={'width': 390, 'height': 844})
-    page.set_content('<main id="taskList"></main>')
-    page.add_style_tag(content=(root / 'admin-layout.css').read_text(encoding='utf-8'))
-    page.add_script_tag(content=rating + '''
-window.AdminLayout={completionRating};
-const taskList=document.getElementById('taskList');
-let DATE_FROM='2026-12-01',DATE_TO='2026-12-06',PERFORMANCE_RATING_FILTER='all',ADMIN_CURRENT_PAGE=0,ADMIN_PAGE_SIZE=2;
-let FILTER_DRIVER=null,SEARCH_TERM='',FILTER_BA=new Set(),FILTER_JOBTYPE=new Set(),FILTERED_TASK_IDS=[];
-let CURRENT_STATUS=null,MAP_VISIBLE=false;
-const mapContainer=document.createElement('div'),searchWrapper=document.createElement('div'),baFilters=document.createElement('div');
-function closeTaskSearchView() {}
-function renderGlobalBAFilters() {}
-function excludeDeletedTasks(tasks) {return tasks.filter(t=>!t.deleted);}
-function updateFinishedDrivers() {}
-function completedTaskMillis(task) {return Date.parse(task.completedAt)||0;}
-function compareTaskUploadsNewestFirst() {return 0;}
-function renderAdminTasks(tasks) {window.shown=tasks.map(t=>t._key);taskList.replaceChildren();}
-function renderAdminPagination() {window.filtered=FILTERED_TASK_IDS.slice();}
-function renderDriverTaskSummary() {}
-window.__FIRESTORE_TASKS__=[1,3,4,5,6].map(day=>({_key:'task'+day,status:'COMPLETED',assignedDate:'2026-12-01',completedAt:'2026-12-0'+day+'T00:00:00Z',BA:'A',JOBTYPE:'NOD',driverId:'one'}));
-window.__FIRESTORE_TASKS__.push({_key:'unrated',status:'COMPLETED',BA:'B',JOBTYPE:'OTHER',driverId:'two'}, {_key:'pending',status:'PENDING'});
-''' + dashboard)
-    page.evaluate("showCompletionPerformance()")
-    assert page.locator('h2').inner_text() == 'Completion Performance'
-    assert page.evaluate('CURRENT_STATUS') == 'PERFORMANCE'
-    assert 'No extra database reads' in page.locator('.completion-rating-dashboard').inner_text()
-    buttons = page.locator('.completion-rating-filter')
-    assert [x.inner_text() for x in buttons.locator('strong').all()] == ['6', '2', '1', '2', '1']
-    page.locator('.performance-driver-summary summary').click()
-    page.wait_for_function("document.querySelectorAll('.performance-driver-summary tbody tr').length===2")
-    page.locator('select[aria-label="Completion performance driver"]').select_option('two')
-    assert page.locator('[data-rating="all"] strong').inner_text() == '1'
-    page.locator('select[aria-label="Completion performance driver"]').select_option('')
-    page.locator('button[data-rating="good"]').click()
-    assert sorted(page.evaluate('filtered')) == ['task1', 'task3']
-    assert page.locator('[data-rating="good"]').get_attribute('aria-pressed') == 'true'
-    page.locator('button[data-rating="acceptable"]').click()
-    assert page.evaluate('filtered') == ['task4']
-    page.locator('button[data-rating="late"]').click()
-    assert sorted(page.evaluate('filtered')) == ['task5', 'task6']
-    page.locator('button[data-rating="unknown"]').click()
-    assert page.evaluate('filtered') == ['unrated']
-    page.evaluate("FILTER_BA=new Set(['A']);PERFORMANCE_RATING_FILTER='all';loadAdminPageFromFirestore('PERFORMANCE')")
-    assert page.locator('[data-rating="all"] strong').inner_text() == '5'
-    assert page.locator('[data-rating="unknown"]').count() == 0
-    page.evaluate("SEARCH_TERM='task4';loadAdminPageFromFirestore('PERFORMANCE')")
-    assert page.evaluate('filtered') == ['task4']
-    page.locator('button[data-rating="good"]').click()
-    assert page.evaluate('filtered') == []
-    assert page.locator('.completion-rating-dashboard').is_visible()
-    assert page.evaluate('ADMIN_CURRENT_PAGE') == 0
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.evaluate("loadAdminPageFromFirestore('COMPLETED')")
-    assert page.locator('.completion-rating-dashboard').count() == 0
-    assert page.evaluate('filtered') == ['task4'], 'Performance category must not filter the Completed view'
-    page.evaluate("window.__FIRESTORE_TASKS__=undefined;showCompletionPerformance()")
-    assert 'No tasks loaded' in page.locator('.completion-rating-dashboard').inner_text()
-    browser.close()
-print('PASS: completion dashboard counts all pages, rating filters, unrated tasks, existing filters, empty results, page reset and mobile layout.')
+ browser=p.chromium.launch(channel='msedge',headless=True)
+ page=browser.new_page(viewport={'width':390,'height':844})
+ def route_handler(route):
+  if 'readDriverCompletionPerformance' in route.request.url:
+   body=route.request.post_data_json;calls.append(body)
+   if body['mode']=='details':
+    result={'tasks':[dict(taskId='TASK_ONE',customer='<Customer>',date='2026-12-01',completedAtMillis=1796428800000,days=5,category='late',meterNumber='00123')], 'nextCursor':None,'documentReads':1}
+   else:
+    ready=body['from']!='2026-11-01'
+    result={'rows':rows,'coverage':{'ready':ready,'missingDates':[] if ready else ['2026-11-01']},'nextCursor':None,'documentReads':3,'checkedAt':'2026-12-10T00:00:00Z'}
+   route.fulfill(status=200,content_type='application/json',body=json.dumps(result));return
+  path=unquote(urlparse(route.request.url).path).lstrip('/')
+  file=root/path
+  if file.is_file() and file.resolve().is_relative_to(root):route.fulfill(path=str(file))
+  else:route.fulfill(status=404,body='')
+ page.route('**/*',route_handler)
+ page.goto('https://performance.test/completion-performance.html',wait_until='networkidle')
+ assert calls==[], 'Opening dates must not download tasks or summaries automatically'
+ page.locator('#from').fill('2026-12-01');page.locator('#to').fill('2026-12-02')
+ assert calls==[]
+ page.locator('#load').click();page.locator('#report').wait_for(state='visible')
+ assert len(calls)==1 and calls[0]['mode']=='summary'
+ assert page.locator('[data-rating="all"] strong').inner_text()=='5'
+ page.locator('[data-rating="late"]').click()
+ assert page.locator('#drivers tr').count()==1
+ assert len(calls)==1
+ page.locator('#lateOnly').select_option('late')
+ assert page.locator('#drivers tr').count()==1
+ page.locator('#drivers button').click();page.locator('#detailRows tr').wait_for()
+ assert len(calls)==2 and calls[-1]['category']=='late'
+ assert calls[-1]['groups']==['a'*64]
+ assert '<Customer>' in page.locator('#detailRows').inner_text()
+ assert page.locator('#detailRows script').count()==0
+ assert page.locator('#nextDetails').is_hidden()
+ page.locator('#closeDetails').click()
+ page.locator('#drivers button').click();page.locator('#detailRows tr').wait_for()
+ assert len(calls)==2,'Opening the same page reuses its cache'
+ page.locator('#closeDetails').click()
+ page.locator('#load').click();page.wait_for_function("document.querySelector('#status').textContent.includes('saved summaries')")
+ assert len(calls)==2
+ page.locator('#lateOnly').select_option('');page.locator('[data-rating="all"]').click()
+ page.locator('#ba').select_option('B')
+ assert page.locator('[data-rating="all"] strong').inner_text()=='1'
+ assert page.locator('#drivers tr').count()==1
+ assert len(calls)==2
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ page.locator('#from').fill('2026-11-01');page.locator('#to').fill('2026-11-02');page.locator('#load').click()
+ page.wait_for_function("document.querySelector('#status').textContent.includes('not ready')")
+ assert page.locator('#report').is_hidden(),'Never display partial historical totals as complete'
+ browser.close()
+print('PASS: explicit summary loading, no date-change reads, rating/BA/late-driver filters, selected-driver detail pagination, safe text, browser caches, missing coverage and mobile layout.')
