@@ -1,4 +1,4 @@
-# APK 1.0.425
+# APK 1.0.426
 
-- Take task and profile photos with a large circular shutter button at the bottom centre of the camera screen.
-- Cancel stays beside the shutter. Retake and Use photo remain available after capture.
+- Automatically try alternative camera settings if the task or profile camera cannot start.
+- Include clearer camera error details in exported diagnostic reports to help investigate problems.

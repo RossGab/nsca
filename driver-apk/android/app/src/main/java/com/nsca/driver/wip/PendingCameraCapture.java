@@ -82,12 +82,15 @@ public final class PendingCameraCapture {
         }
     }
     public void record(String event,String captureId) {
+        record(event,captureId,null);
+    }
+    public void record(String event,String captureId,JSONObject details) {
         synchronized(PendingCameraCapture.class) {
             try {
                 var prefs=context.getSharedPreferences("driverCameraEvents",0);
                 JSONArray old=new JSONArray(prefs.getString("events","[]")), result=new JSONArray();
                 for(int i=Math.max(0,old.length()-149);i<old.length();i++) result.put(old.get(i));
-                result.put(new JSONObject().put("at",System.currentTimeMillis()).put("event",event).put("captureId",captureId));
+                result.put(new JSONObject().put("at",System.currentTimeMillis()).put("event",event).put("captureId",captureId).put("details",details));
                 prefs.edit().putString("events",result.toString()).commit();
             } catch(Exception ignored) {}
         }

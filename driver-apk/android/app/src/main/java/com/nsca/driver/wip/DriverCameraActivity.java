@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.util.Size;
 import android.view.View;
 import android.view.Gravity;
 import android.widget.*;
@@ -21,8 +20,6 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.common.util.concurrent.ListenableFuture;
 import org.json.JSONObject;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -96,35 +93,33 @@ public final class DriverCameraActivity extends AppCompatActivity {
         shutter.setText(""); shutter.setContentDescription("Take photo");
         shutter.setEnabled(false); status.setText("Opening camera…");
     }
-    // No high-resolution fallback: avoid decoding multi-megapixel originals on small phones.
     static ResolutionSelector resolution(int width,int height) {
-        return new ResolutionSelector.Builder()
-            .setResolutionStrategy(new ResolutionStrategy(new Size(width,height),ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER))
-            .setResolutionFilter((sizes,rotation)-> {
-                List<Size> bounded=new ArrayList<>();
-                for(Size size:sizes) if(Math.max(size.getWidth(),size.getHeight())<=1920) bounded.add(size);
-                return bounded;
-            }).build();
+        return CameraStartup.resolution(width,height,false);
+    }
+    private void recordCameraError(String event,String attempt,Throwable error) {
+        new PendingCameraCapture(this).record(event,captureId,CameraStartup.errorDetails(attempt,error));
     }
     private void startCamera() {
         cameraUi();
-        ListenableFuture<ProcessCameraProvider> future=ProcessCameraProvider.getInstance(this);
-        future.addListener(()-> {
-            if(destroyed || isFinishing()) return;
-            try {
-                provider=future.get(); provider.unbindAll();
-                Preview live=new Preview.Builder().setResolutionSelector(resolution(1280,720)).build();
-                live.setSurfaceProvider(preview.getSurfaceProvider());
-                capture=new ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                    .setResolutionSelector(resolution(1600,1200)).setJpegQuality(90).build();
-                provider.bindToLifecycle(this,CameraSelector.DEFAULT_BACK_CAMERA,live,capture);
-                shutter.setEnabled(true); status.setText("Photo "+pending.optInt("photoIndex")+" • Hold steady");
-            } catch(Exception error) {
-                stopCamera(); status.setText("Camera unavailable. Tap Retry or Cancel.");
-                shutter.setText("Retry"); shutter.setContentDescription("Retry camera"); shutter.setEnabled(true); capture=null;
-                journal.record("in_app_camera_open_failed",captureId);
-            }
-        },ContextCompat.getMainExecutor(this));
+        try {
+            ListenableFuture<ProcessCameraProvider> future=ProcessCameraProvider.getInstance(this);
+            future.addListener(()-> {
+                if(destroyed || isFinishing()) return;
+                try {
+                    provider=future.get();
+                    CameraSelector lens=CameraSelector.DEFAULT_BACK_CAMERA;
+                    capture=CameraStartup.bind(provider,this,lens,preview,
+                        (attempt,error)->recordCameraError("in_app_camera_configuration_failed",attempt,error));
+                    shutter.setEnabled(true); status.setText("Photo "+pending.optInt("photoIndex")+" - Hold steady");
+                    new PendingCameraCapture(this).record("in_app_camera_ready",captureId);
+                } catch(Exception error) { cameraFailed(error); }
+            },ContextCompat.getMainExecutor(this));
+        } catch(Exception error) { cameraFailed(error); }
+    }
+    private void cameraFailed(Exception error) {
+        stopCamera(); status.setText("Camera unavailable. Tap Retry or Cancel.");
+        shutter.setText("Retry"); shutter.setContentDescription("Retry camera"); shutter.setEnabled(true);
+        recordCameraError("in_app_camera_open_failed","startup",error);
     }
     private void takePhoto() {
         if(busy) return;
@@ -147,7 +142,7 @@ public final class DriverCameraActivity extends AppCompatActivity {
                     if(cancelRequested) { cancelCapture(); return; }
                     cancel.setEnabled(true); shutter.setEnabled(true);
                     status.setText("Photo could not be taken. Please try again.");
-                    journal.record("in_app_photo_capture_failed",captureId);
+                    recordCameraError("in_app_photo_capture_failed","capture",error);
                 }
             });
     }
@@ -176,7 +171,7 @@ public final class DriverCameraActivity extends AppCompatActivity {
                     busy=false; if(destroyed) return;
                     cancel.setEnabled(true); retake.setVisibility(View.VISIBLE);
                     status.setText("Unable to show photo. Retake it or Cancel.");
-                    journal.record("in_app_photo_preview_failed",captureId);
+                    recordCameraError("in_app_photo_preview_failed","review",error);
                 });
             } finally { if(temporary!=null) temporary.delete(); }
         });

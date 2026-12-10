@@ -42,4 +42,12 @@ public class PendingCameraCaptureTest {
     @Test public void rejectsPathTraversal() throws Exception {
         try { journal.get("../driver-native.sqlite");fail(); } catch(IOException expected) {}
     }
+    @Test public void diagnosticDetailsSurviveExportAndJournalRecreation() throws Exception {
+        journal.record("in_app_camera_configuration_failed","example",
+            CameraStartup.errorDetails("compact",new IllegalArgumentException("Unsupported size")));
+        JSONArray events=new PendingCameraCapture(context).events();
+        JSONObject last=events.getJSONObject(events.length()-1);
+        assertEquals("compact",last.getJSONObject("details").getString("attempt"));
+        assertTrue(last.getJSONObject("details").getString("error0").contains("Unsupported size"));
+    }
 }
