@@ -26,6 +26,9 @@ export function createPerformanceClient({request,now=()=>Date.now(),storage=null
       }
       return value;
     },
+    async search(options,cursor=null) {
+      return request({mode:'search',...options,cursor});
+    },
     async details(groups,category,cursor=null) {
       const key=JSON.stringify([groups,category,cursor]),saved=detailCache.get(key);
       if(saved && now()-saved.at<300000) return {...saved.value,documentReads:0,cached:true};

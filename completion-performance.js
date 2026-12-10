@@ -1,4 +1,4 @@
-import {createPerformanceClient,summarizeRows} from './admin-daily-performance.js';
+import {createPerformanceClient,summarizeRows} from './admin-daily-performance.js?v=84';
 
 export function mountCompletionPerformance(root,{scope:inheritedScope=null,embedded=false}={}) {
   if(root.performanceController) {if(inheritedScope!==null)root.performanceController.setScope(inheritedScope);return root.performanceController;}
@@ -38,6 +38,7 @@ export function mountCompletionPerformance(root,{scope:inheritedScope=null,embed
       if(values.includes(previous)) select.value=previous;
     }
     function refreshView() {
+      invalidateSearch();
       const input={bas:$('ba').value ? [$('ba').value] : scope,jobs:$('job').value ? [$('job').value] : [],driver:$('driver').value,category};
       let result=summarizeRows(rows,input);
       options('driver',result.drivers,'All drivers');
@@ -112,6 +113,53 @@ export function mountCompletionPerformance(root,{scope:inheritedScope=null,embed
       } catch(error) {if(generation===detailGeneration && $('details').open) {$('detailError').textContent=error.message;$('detailError').hidden=false;$('nextDetails').hidden=false;$('nextDetails').textContent='Retry';}}
       finally {if(generation===detailGeneration) {detailBusy=false;$('nextDetails').disabled=false;}}
     }
+    let searchGeneration=0,searchBusy=false,searchOptions=null,searchCursor=null,searchScanned=0,searchSeen=new Set();
+    function invalidateSearch() {
+      searchGeneration++;searchBusy=false;searchOptions=null;searchCursor=null;
+      $('taskSearchResults').hidden=true;$('taskSearchMore').hidden=true;$('taskSearchError').hidden=true;
+      $('taskSearchButton').disabled=false;
+      $('taskSearchStatus').textContent='Click Search to use the current dates and filters.';
+    }
+    async function searchTasks(more=false) {
+      if(searchBusy||!loadedRange)return;
+      if(!more) {
+        invalidateSearch();
+        const term=$('taskSearchTerm').value.trim();if(!term)return;
+        searchOptions={...loadedRange,term,field:$('taskSearchField').value,basis:$('taskSearchBasis').value,
+          bas:$('ba').value?[$('ba').value]:scope,job:$('job').value,driver:$('driver').value,category};
+        searchScanned=0;searchSeen.clear();$('taskSearchRows').replaceChildren();
+      }
+      const generation=searchGeneration;searchBusy=true;
+      $('taskSearchButton').disabled=true;$('taskSearchMore').disabled=true;$('taskSearchError').hidden=true;
+      $('taskSearchStatus').textContent='Searching completed tasks...';
+      try {
+        const data=await client.search(searchOptions,searchCursor);
+        if(generation!==searchGeneration)return;
+        const format=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',day:'2-digit',month:'short',year:'numeric'});
+        for(const task of data.tasks) {
+          if(searchSeen.has(task.taskId))continue;searchSeen.add(task.taskId);
+          const row=document.createElement('tr'),customer=cell(row,task.customer||'Unnamed customer');
+          const id=document.createElement('div');id.className='muted';id.textContent=task.taskId;customer.append(id);
+          cell(row,task.driverId||'-');cell(row,task.date||'-');
+          cell(row,Number.isFinite(task.completedAtMillis)?format.format(new Date(task.completedAtMillis)):'Not recorded');
+          cell(row,task.days??'-');cell(row,labels[task.category]||'Unrated');cell(row,task.meterNumber||'-');cell(row,task.accountNumber||'-');
+          $('taskSearchRows').append(row);
+        }
+        searchCursor=data.nextCursor;searchScanned+=data.scanned||0;
+        $('taskSearchResults').hidden=false;$('taskSearchMore').hidden=!searchCursor;
+        $('taskSearchStatus').textContent=`${$('taskSearchRows').children.length} matches shown / ${searchOptions.basis==='completed'?'Completed':'Assigned'} dates: ${searchOptions.from} to ${searchOptions.to}.`+(searchCursor?' More records are available; click More matches to continue.':' Search complete.');
+        $('taskSearchStatus').title='Records checked: '+searchScanned+'. Estimated reads for this page: '+data.documentReads;
+      } catch(error) {
+        if(generation!==searchGeneration)return;
+        $('taskSearchError').textContent=error.message;$('taskSearchError').hidden=false;
+        $('taskSearchStatus').textContent='Search could not be completed. Click Search to try again.';
+      } finally {
+        if(generation===searchGeneration){searchBusy=false;$('taskSearchButton').disabled=false;$('taskSearchMore').disabled=false;}
+      }
+    }
+    $('taskSearchForm').onsubmit=event=>{event.preventDefault();searchTasks();};
+    $('taskSearchMore').onclick=()=>searchTasks(true);
+    for(const id of ['taskSearchTerm','taskSearchField','taskSearchBasis'])$(id).addEventListener('input',invalidateSearch);
     $('load').onclick=load;
     for(const id of ['ba','job','driver','lateOnly']) $(id).onchange=refreshView;
     $('nextDetails').onclick=loadDetails;

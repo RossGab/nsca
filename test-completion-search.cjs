@@ -1,0 +1,27 @@
+﻿'use strict';
+const assert=require('node:assert/strict');
+const {searchCompletedTasks}=require('./functions/completion-search');
+let reads=0;
+const all=[];
+const db={collection:name=>{assert.equal(name,'driverCompletionContributions');const state={after:'',size:50};const q={where(field,op,value){assert.equal(op,'==');state.field=field;state.value=value;return q;},orderBy(){return q;},limit(size){state.size=size;return q;},startAfter(after){state.after=after;return q;},async get(){reads++;const tasks=all.filter(x=>x[state.field]===state.value&&x.taskId>state.after).sort((a,b)=>a.taskId.localeCompare(b.taskId)).slice(0,state.size);return{size:tasks.length,docs:tasks.map(x=>({id:x.taskId,data:()=>x}))};}};return q;}};
+const fields={documentId:()=> '__name__'};
+const task=(taskId,extra={})=>({taskId,date:'2026-12-01',completedAtMillis:Date.parse('2026-12-05T00:00:00+08:00'),customer:'JOSIE CUEVAS',meterNumber:'00123',accountNumber:'0001',ba:'A',jobType:'NOD',driverId:'ONE',category:'late',days:5,...extra});
+const base={term:'00123',field:'meter',basis:'assigned',from:'2026-12-01',to:'2026-12-01',bas:['A']};
+(async()=>{
+ all.push(task('TASK_1'));
+ assert.equal((await searchCompletedTasks(db,base,fields)).tasks.length,1);
+ assert.equal((await searchCompletedTasks(db,{...base,basis:'completed'},fields)).tasks.length,0);
+ assert.equal((await searchCompletedTasks(db,{...base,basis:'completed',from:'2026-12-05',to:'2026-12-05'},fields)).tasks.length,1);
+ assert.equal((await searchCompletedTasks(db,{...base,category:'good'},fields)).tasks.length,0);
+ assert.equal((await searchCompletedTasks(db,{...base,bas:['B']},fields)).tasks.length,0);
+ assert.equal((await searchCompletedTasks(db,{...base,job:'BILLING'},fields)).tasks.length,0);
+ assert.equal((await searchCompletedTasks(db,{...base,field:'customer',term:'josie cuevas'},fields)).tasks.length,1);
+ assert.equal((await searchCompletedTasks(db,{...base,field:'auto',term:'task_1'},fields)).tasks.length,1);
+ all.splice(0);for(let i=0;i<55;i++)all.push(task('TASK_'+String(i).padStart(3,'0'),{ba:i<50?'B':'A'}));
+ const first=await searchCompletedTasks(db,base,fields);assert.equal(first.scanned,50);assert.equal(first.tasks.length,0);assert(first.nextCursor);
+ const second=await searchCompletedTasks(db,{...base,cursor:first.nextCursor},fields);assert.equal(second.tasks.length,5);assert.equal(second.nextCursor,null);
+ await assert.rejects(searchCompletedTasks(db,{...base,cursor:{...first.nextCursor,key:'wrong'}},fields),/changed/);
+ await assert.rejects(searchCompletedTasks(db,{...base,field:'unknown'},fields),/option/);
+ await assert.rejects(searchCompletedTasks(db,{...base,from:'2026-02-30'},fields),/date/);
+ console.log('PASS: exact task/meter/name searches, leading zeros, assigned/completed PH dates, BA/job/rating filtering, bounded pagination and cursor validation.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

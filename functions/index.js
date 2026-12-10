@@ -1611,7 +1611,9 @@ exports.readDriverCompletionPerformance = onRequest({
     // Match the existing read-only dashboard access model. Validate a token when supplied.
     if(req.get('authorization')) await photoCorrectionRequestUser(req);
     const db=getFirestore(REPORT_DATABASE_ID),body=req.body||{};
-    const result=body.mode==='details'
+    const result=body.mode==='search'
+      ? await require('./completion-search').searchCompletedTasks(db,body,FieldPath)
+      : body.mode==='details'
       ? await completionSummaries.readDetails(db,body,FieldPath)
       : await completionSummaries.readSummaries(db,body,FieldPath);
     res.set('Cache-Control','no-store');res.json(result);

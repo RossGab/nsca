@@ -73,3 +73,5 @@ body.completion-performance-active #completionPerformanceView { display:block; }
   .completion-performance .rating strong { font-size:25px; }
   .completion-performance :is(th,td) { padding:10px; }
 }
+
+.completion-performance .search-query { flex:1;min-width:220px; }

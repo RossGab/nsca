@@ -439,7 +439,7 @@ button {
 <link rel="stylesheet" href="./admin-dark-mode.css">
 <link rel="stylesheet" href="./admin-holiday.css">
 <link rel="stylesheet" href="./admin-layout.css">
-<link rel="stylesheet" href="./completion-performance.css?v=81">
+<link rel="stylesheet" href="./completion-performance.css?v=84">
 <link rel="stylesheet" href="./admin-driver-photos.css">
 <link rel="stylesheet" href="./admin-weather.css">
 <script type="module" src="./admin-weather.js"></script>
@@ -457,7 +457,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.83</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.84</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -3632,7 +3632,7 @@ window.showCompletionPerformance = async function () {
   completionPerformanceLoading=(async()=> {
     try {
       const [response,module]=await Promise.all([
-        fetch('./completion-performance.html?v=81'),import('./completion-performance.js?v=81')
+        fetch('./completion-performance.html?v=84'),import('./completion-performance.js?v=84')
       ]);
       if(!response.ok) throw new Error('Performance page could not be loaded.');
       const parsed=new DOMParser().parseFromString(await response.text(),'text/html');
