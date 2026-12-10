@@ -28,8 +28,8 @@ with sync_playwright() as p:
  assert calls==[]
  page.locator('#load').click();page.locator('#report').wait_for(state='visible')
  assert len(calls)==1 and calls[0]['mode']=='summary'
- assert page.locator('[data-rating="all"] strong').inner_text()=='5'
- page.locator('[data-rating="late"]').click()
+ assert page.locator('#cards [data-rating="all"] strong').inner_text()=='5'
+ page.locator('#cards [data-rating="late"]').click()
  assert page.locator('#drivers tr').count()==1
  assert len(calls)==1
  page.locator('#lateOnly').select_option('late')
@@ -46,9 +46,9 @@ with sync_playwright() as p:
  page.locator('#closeDetails').click()
  page.locator('#load').click();page.wait_for_function("document.querySelector('#status').textContent.includes('saved summaries')")
  assert len(calls)==2
- page.locator('#lateOnly').select_option('');page.locator('[data-rating="all"]').click()
+ page.locator('#lateOnly').select_option('');page.locator('#cards [data-rating="all"]').click()
  page.locator('#ba').select_option('B')
- assert page.locator('[data-rating="all"] strong').inner_text()=='1'
+ assert page.locator('#cards [data-rating="all"] strong').inner_text()=='1'
  assert page.locator('#drivers tr').count()==1
  assert len(calls)==2
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

@@ -52,5 +52,11 @@ class FakeDB {
   assert.equal(await reconcileBatch(batchDB,ids),0);assert.equal(batchDB.writes,51);
   for(const id of ids.slice(0,25)) batchDB.source(id,{...base,driverId:'NEW',completedAt:'2026-12-05T00:00:00Z'});
   await reconcileBatch(batchDB,ids);assert.equal(batchDB.totals().all,50);assert.equal(batchDB.totals().late,25);
+  const wideDB=new FakeDB(),wideIds=Array.from({length:400},(_,i)=>'wide'+i);
+  wideIds.forEach((id,index)=>wideDB.source(id,{...base,driverId:'driver-'+index}));
+  await assert.rejects(reconcileBatch(wideDB,wideIds),error=>error.code==='SUMMARY_BATCH_TOO_LARGE');
+  assert.equal(wideDB.writes,0,'Oversized batches cannot partially write');
+  await reconcileBatch(wideDB,wideIds.slice(0,200));await reconcileBatch(wideDB,wideIds.slice(200));
+  assert.equal(wideDB.totals().all,400);
   console.log('PASS: retry idempotence, transaction read ordering, current-state reconciliation, corrections, transfers, BA/job/date changes, reopening, soft/hard deletion, missing dates, canonical meters and Philippine day boundaries.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

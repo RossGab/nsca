@@ -439,6 +439,7 @@ button {
 <link rel="stylesheet" href="./admin-dark-mode.css">
 <link rel="stylesheet" href="./admin-holiday.css">
 <link rel="stylesheet" href="./admin-layout.css">
+<link rel="stylesheet" href="./completion-performance.css?v=81">
 <link rel="stylesheet" href="./admin-driver-photos.css">
 <link rel="stylesheet" href="./admin-weather.css">
 <script type="module" src="./admin-weather.js"></script>
@@ -456,7 +457,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.80</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.81</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -621,6 +622,8 @@ button {
   <div id="baCheckboxes" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
   <div id="jobTypeCheckboxes" style="display:none;flex-wrap:wrap;gap:10px;"></div>
 </div>
+
+<section id="completionPerformanceView" class="completion-performance" aria-label="Completion Performance" hidden></section>
 
 <!-- ===== TASK LIST ===== -->
 <div id="taskList">Select Open or Completed</div>
@@ -3569,11 +3572,42 @@ window.loadTasks = async function (status) {
   }
 };
 
-window.showCompletionPerformance = function () {
-  const url=new URL('completion-performance.html',location.href);
-  if(ADMIN_SELECTED_BAS.length) url.searchParams.set('bas',JSON.stringify(ADMIN_SELECTED_BAS));
-  location.href=url.href;
+let completionPerformanceController=null,completionPerformanceLoading=null;
+window.closeCompletionPerformance = function () {
+  document.body.classList.remove('completion-performance-active');
+  document.getElementById('completionPerformanceView').hidden=true;
 };
+window.showCompletionPerformance = async function () {
+  const view=document.getElementById('completionPerformanceView');
+  document.body.classList.add('completion-performance-active');view.hidden=false;
+  if(completionPerformanceController) {completionPerformanceController.setScope(ADMIN_SELECTED_BAS);return;}
+  if(completionPerformanceLoading) return completionPerformanceLoading;
+  const loading=document.createElement('div');loading.className='panel';loading.textContent='Opening Completion Performance...';view.replaceChildren(loading);
+  completionPerformanceLoading=(async()=> {
+    try {
+      const [response,module]=await Promise.all([
+        fetch('./completion-performance.html?v=81'),import('./completion-performance.js?v=81')
+      ]);
+      if(!response.ok) throw new Error('Performance page could not be loaded.');
+      const parsed=new DOMParser().parseFromString(await response.text(),'text/html');
+      const main=parsed.querySelector('[data-completion-app]');
+      if(!main) throw new Error('Performance interface is unavailable.');
+      const header=main.querySelector('header');
+      if(header) {header.querySelector('img')?.remove();header.querySelector('a')?.remove();header.querySelector('.theme')?.remove();header.querySelector('small')?.remove();}
+      view.replaceChildren(...Array.from(main.children).map(node=>document.importNode(node,true)));
+      completionPerformanceController=module.mountCompletionPerformance(view,{scope:ADMIN_SELECTED_BAS,embedded:true});
+    } catch(error) {
+      const message=document.createElement('div');message.className='panel';message.textContent='Could not open Completion Performance. Click its menu item to try again.';view.replaceChildren(message);
+      console.error('Completion Performance interface failed',error);
+    } finally {completionPerformanceLoading=null;}
+  })();
+  return completionPerformanceLoading;
+};
+// Both classic toolbar buttons and new-sidebar proxies reach the same real actions.
+document.querySelector('.actions').addEventListener('click',event=> {
+  const button=event.target.closest('button');
+  if(button && !(button.getAttribute('onclick')||'').includes('showCompletionPerformance')) window.closeCompletionPerformance();
+},true);
 
 async function loadAdminPageFromFirestore(status) {
   updateFinishedDrivers();

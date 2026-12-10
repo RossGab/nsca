@@ -9,7 +9,8 @@ Database: `drver-task`. Source: `TASK`. No source task or photo is modified.
 Deploy the trigger before backfilling:
 
 ```powershell
-firebase deploy --only functions:updateDriverCompletionSummary,functions:readDriverCompletionPerformance,firestore:indexes --project driva-pwa
+firebase deploy --only functions:updateDriverCompletionSummary,functions:readDriverCompletionPerformance --project driva-pwa --force
+firebase deploy --only firestore:indexes --project driva-pwa
 ```
 
 Publish `completion-performance.html`, `completion-performance.js`, `admin-daily-performance.js` and the updated admin page through the normal website deployment.
@@ -23,7 +24,7 @@ With Application Default Credentials available to the operator:
 ```powershell
 # Preview counts only; aggregation reads still incur normal Firestore charges.
 node functions/backfill-driver-summaries.js --since 2026-12-01
-# Process up to 10 pages of 500 source records; rerun to continue saved checkpoints.
+# Process up to 10 pages of 1000 source records; rerun to continue saved checkpoints.
 node functions/backfill-driver-summaries.js --since 2026-12-01 --execute
 ```
 
@@ -49,3 +50,9 @@ node test-admin-daily-performance.mjs
 python test-admin-completion-dashboard.py
 python test-admin-layout.py
 ```
+
+The operator CLI uses the REST transaction transport with its Firebase CLI login when supplied. Source field masks exclude photos and form answers. Work is batched into at most 400 contributions, with an explicit 500-write transaction guard and automatic splitting, and at most two concurrent batches.
+
+Deployment verified on 10 December 2026: both summary functions are active, and the summary-detail composite index is READY. The `--force` flag on the functions-only command acknowledges automatic retries; do not apply it to index deployment.
+
+Initial December baseline completed on 10 December 2026: 318,069 source records processed, baseline coverage ready from 2026-12-01. At 2026-12-10T13:37:53.368Z, 2,234 summary groups totalled 194,404 completed contributions, exactly matching the ledger aggregate at the same read time. The live browser check passed for summary loading, local rating/late-driver filtering with zero additional requests, and one 50-row late-detail page. Counts continue to change as live tasks are completed.

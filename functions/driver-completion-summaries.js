@@ -21,7 +21,7 @@ function emptyCounts() {return {all:0,good:0,acceptable:0,late:0,unknown:0};}
 // Read the current task, rather than trusting event order. Ledger and totals commit together.
 async function reconcileBatch(db,ids) {
   const unique=[...new Set(ids)];if(!unique.length) return 0;
-  if(unique.length>50) throw new Error('Reconciliation batches are limited to 50 source tasks.');
+  if(unique.length>400) throw new Error('Reconciliation batches are limited to 400 source tasks.');
   return db.runTransaction(async tx=> {
     const taskRefs=unique.map(id=>db.collection('TASK').doc(id)),ledgerRefs=unique.map(id=>db.collection(LEDGER).doc(id));
     const snapshots=await tx.getAll(...taskRefs,...ledgerRefs),changes=[],deltas=new Map();
@@ -36,6 +36,7 @@ async function reconcileBatch(db,ids) {
       }
     });
     const changed=[...deltas].filter(([,value])=>Object.values(value.counts).some(Boolean));
+    if(changed.length+changes.length>500) {const error=new Error('Summary batch needs splitting.');error.code='SUMMARY_BATCH_TOO_LARGE';throw error;}
     const refs=changed.map(([id])=>db.collection(GROUPS).doc(id));
     const groupSnapshots=refs.length ? await tx.getAll(...refs) : [];
     changed.forEach(([,change],index)=> {

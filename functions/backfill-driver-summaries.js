@@ -8,10 +8,10 @@ async function main(args=process.argv.slice(2)) {
   const all=args.includes('--all'),from=option('from'),to=option('to'),since=option('since');
   if(since && !require('./completion-rules').dateKey(since)) throw new Error('Choose a valid --since date.');
   if(since && (all||from||to)) throw new Error('Choose --since, --all, or a bounded date range.');
-  if(!all && !since && (!from||!to)) throw new Error('Choose --all OR --from YYYY-MM-DD --to YYYY-MM-DD. Add --execute to write summaries; otherwise only an aggregate source count is read.');
+  if(!all && !since && (!from||!to)) throw new Error('Choose --since YYYY-MM-DD, --all, or --from YYYY-MM-DD --to YYYY-MM-DD. Add --execute to write summaries; otherwise only an aggregate source count is read.');
   if(all && (from||to)) throw new Error('Choose either --all or a date range.');
   const dates=since ? ['since-'+since] : all ? ['all'] : range(from,to),pages=Number(option('pages')||10);
-  if(!Number.isInteger(pages)||pages<1||pages>10000) throw new Error('--pages must be between 1 and 10000 (500 source tasks per page).');
+  if(!Number.isInteger(pages)||pages<1||pages>10000) throw new Error('--pages must be between 1 and 10000 (1000 source tasks per page).');
   let db;
   // Optional reuse of the operator's existing Firebase CLI login, without exporting tokens.
   if(option('firebase-cli')) {
@@ -26,6 +26,7 @@ async function main(args=process.argv.slice(2)) {
       };
       const {Firestore}=require('@google-cloud/firestore');
       db=new Firestore({projectId:option('project')||'driva-pwa',databaseId:'drver-task',auth:new GoogleAuth({authClient:client})});
+      require('./operator-rest-transactions').installRestTransactions(db,async()=> (await client.getAccessToken()).token);
   } else {
     if(!admin.apps.length) admin.initializeApp({projectId:option('project')||'driva-pwa'});
     db=getFirestore('drver-task');
@@ -53,16 +54,28 @@ async function main(args=process.argv.slice(2)) {
     try {
       while(budget>0 && !finished) {
         let query=since ? base.orderBy('assignedDate').orderBy(FieldPath.documentId()) : base.orderBy(FieldPath.documentId());
-        query=query.limit(500).select(...SOURCE_FIELDS);
+        query=query.limit(1000).select(...SOURCE_FIELDS);
         if(cursor) query=since ? query.startAfter(cursor.date,cursor.id) : query.startAfter(cursor);
         const snapshot=await query.get();budget--;
         // Group counter changes within a transaction instead of writing a daily total for each task.
         const eligible=snapshot.docs.filter(doc=>project(doc.id,doc.data())).map(doc=>doc.id);
-        for(let start=0;start<eligible.length;start+=50) await reconcileBatch(db,eligible.slice(start,start+50));
+        const batches=[];
+        for(let start=0;start<eligible.length;start+=400) batches.push(eligible.slice(start,start+400));
+        const apply=async ids=> {
+          try {await reconcileBatch(db,ids);}
+          catch(error) {
+            if(error.code!=='SUMMARY_BATCH_TOO_LARGE'||ids.length<2) throw error;
+            const middle=Math.ceil(ids.length/2);await apply(ids.slice(0,middle));await apply(ids.slice(middle));
+          }
+        };
+        for(let start=0;start<batches.length;start+=2) {
+          const outcomes=await Promise.allSettled(batches.slice(start,start+2).map(apply));
+          const failed=outcomes.find(result=>result.status==='rejected');if(failed) throw failed.reason;
+        }
         scanned+=snapshot.size;
         const last=snapshot.docs.at(-1);
         cursor=last ? since ? {date:last.data().assignedDate,id:last.id} : last.id : cursor;
-        finished=snapshot.size<500;
+        finished=snapshot.size<1000;
         await db.runTransaction(async tx=> {
           const current=await tx.get(ref);if(current.data()?.token!==token) throw new Error('Backfill lease lost; resume later.');
           tx.set(ref,{schema:1,ready:finished,cursor,scanned,token,lockUntil:Date.now()+600000,checkedAt:new Date().toISOString()});
