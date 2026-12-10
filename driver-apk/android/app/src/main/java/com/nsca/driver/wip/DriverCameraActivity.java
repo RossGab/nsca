@@ -164,6 +164,7 @@ public final class DriverCameraActivity extends AppCompatActivity {
                     reviewBitmap=ready; review.setImageBitmap(ready); review.setVisibility(View.VISIBLE);
                     preview.setVisibility(View.GONE); use.setVisibility(View.VISIBLE); retake.setVisibility(View.VISIBLE);
                     cancel.setEnabled(true); status.setText("Check your photo before saving");
+                    journal.record("in_app_photo_preview_ready",captureId);
                 });
             } catch(Exception | OutOfMemoryError error) {
                 if(bitmap!=null) bitmap.recycle();

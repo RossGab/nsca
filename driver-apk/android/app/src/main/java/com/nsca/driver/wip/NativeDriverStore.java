@@ -311,6 +311,17 @@ public final class NativeDriverStore extends SQLiteOpenHelper {
         for(File file:obsolete)file.delete();
         return removed;
     }
+    public synchronized int pendingUploads(String driver) throws Exception {
+        int pending=0;
+        try(Cursor rows=getReadableDatabase().rawQuery("SELECT data FROM records WHERE store=?",new String[]{"tasks"})) {
+            while(rows.moveToNext()) {
+                JSONObject task=new JSONObject(rows.getString(0));
+                if(!driver.trim().isEmpty() && task.optString("driverId").trim().equalsIgnoreCase(driver.trim()) &&
+                   task.optString("status").equals("LOCAL_COMPLETED") && !task.optBoolean("exported")) pending++;
+            }
+        }
+        return pending;
+    }
     public synchronized JSONObject stats() throws Exception {
         try (Cursor check=getReadableDatabase().rawQuery("PRAGMA quick_check",null)) {
             if (!check.moveToFirst() || !check.getString(0).equals("ok")) throw new IllegalStateException("Native database integrity check failed");

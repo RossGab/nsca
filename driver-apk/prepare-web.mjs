@@ -30,6 +30,16 @@ html = html.replaceAll('https://unpkg.com/leaflet@1.9.4/dist/', './vendor/leafle
 const moduleMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!moduleMatch) throw new Error('Driver module not found');
 let source = moduleMatch[1].replace(/https:\/\/www\.gstatic\.com\/firebasejs\/10\.7\.1\/firebase-([\w-]+)\.js/g, 'firebase/$1');
+// Observe the existing GPS watch; do not start another watch or send extra location data.
+const gpsWatchHook='gpsWatchId = navigator.geolocation.watchPosition(\n    pos => {';
+const gpsErrorHook='function handleGPSError(err) {';
+if(!source.includes(gpsWatchHook) || !source.includes(gpsErrorHook)) throw new Error('GPS health integration point missing');
+source=source.replace(gpsWatchHook,gpsWatchHook+`
+      window.DriverGpsHealth={timestamp:Number(pos.timestamp),accuracy:Number(pos.coords.accuracy),errorCode:0};
+      window.dispatchEvent(new Event('driver-gps-health'));`);
+source=source.replace(gpsErrorHook,gpsErrorHook+`
+  window.DriverGpsHealth={...window.DriverGpsHealth,errorCode:Number(err.code),errorAt:Date.now()};
+  window.dispatchEvent(new Event('driver-gps-health'));`);
 const nativeSave = `
 import { registerPlugin } from '@capacitor/core';
 const DriverFiles = registerPlugin('DriverFiles');

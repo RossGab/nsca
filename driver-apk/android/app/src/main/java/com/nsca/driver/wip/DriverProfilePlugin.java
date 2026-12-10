@@ -28,7 +28,10 @@ public class DriverProfilePlugin extends Plugin {
                 intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});
                 startActivityForResult(call,intent,"picked");
             }
-        } catch(Exception error) {selecting.set(false);call.reject("Unable to choose profile photo.",error);}
+        } catch(Exception error) {
+            if(!Boolean.TRUE.equals(call.getBoolean("camera",false))) DeviceAccessHealth.record(getContext(),"gallery",false);
+            selecting.set(false);call.reject("Unable to choose profile photo.",error);
+        }
     }
     @PermissionCallback private void cameraPermission(PluginCall call) {
         if(getPermissionState("camera")==PermissionState.GRANTED) launchCamera(call);
@@ -81,12 +84,14 @@ public class DriverProfilePlugin extends Plugin {
                         byte[] buffer=new byte[8192];long bytes=0;int count;
                         while((count=stream.read(buffer))!=-1) {bytes+=count;if(bytes>10*1024*1024) throw new IOException("Choose a photo smaller than 10 MB");target.write(buffer,0,count);}
                     }
+                    DeviceAccessHealth.record(getContext(),"gallery",true);
                 }
                 output=File.createTempFile("driver-profile-",".jpg",getContext().getCacheDir());
                 // Existing bounded native decoding/orientation handling, with no task GPS stamp.
                 processProfileImage(original,output);
                 call.resolve(new JSObject().put("path",output.getAbsolutePath()));output=null;
             } catch(Exception | OutOfMemoryError error) {
+                if(uri!=null && error instanceof IOException) DeviceAccessHealth.record(getContext(),"gallery",false);
                 call.reject("Unable to open this profile photo. Please choose a smaller JPG, PNG or WebP photo.");
             } finally {if(original!=null) original.delete();if(output!=null) output.delete();selecting.set(false);}
         });

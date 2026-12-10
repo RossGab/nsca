@@ -21,6 +21,16 @@ public class NativeDriverStoreTest {
     @After public void teardown() { store.close(); }
     private JSONObject task(String id,String status) throws Exception { return new JSONObject().put("_key",id).put("dateKey","20261031").put("status",status); }
     private JSONObject photo(String id,String key) throws Exception { return new JSONObject().put("id",id).put("taskKey",key).put("photoIndex",1).put("submitIntent",false); }
+    @Test public void healthPendingCountSeparatesOwnersStatusesAndExports() throws Exception {
+        store.write("tasks",new JSONArray()
+            .put(task("one","LOCAL_COMPLETED").put("driverId"," driver_001 "))
+            .put(task("two","PENDING").put("driverId","driver_001"))
+            .put(task("three","LOCAL_COMPLETED").put("driverId","driver_002"))
+            .put(task("four","LOCAL_COMPLETED").put("driverId","driver_001").put("exported",true)),true,false);
+        assertEquals(1,store.pendingUploads("DRIVER_001"));
+        assertEquals(1,store.pendingUploads("driver_002"));
+        assertEquals(0,store.pendingUploads(""));
+    }
     @Test public void completionSavesTaskAndPhotoMarkersTogetherAndIsIdempotent() throws Exception {
         store.write("tasks", new JSONArray().put(task("one", "PENDING").put("driverId", "driver_001").put("CUSTOMERNAME", "Keep customer")), true, false);
         store.writePhoto(photo("one_1", "one"), new byte[]{1,2,3}, false);

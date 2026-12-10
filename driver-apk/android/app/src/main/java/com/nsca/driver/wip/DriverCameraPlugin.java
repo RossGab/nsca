@@ -204,6 +204,19 @@ public class DriverCameraPlugin extends Plugin {
             } finally { if(output!=null) output.delete(); }
         });
     }
+    /** Small local snapshot for the health indicator; never opens the camera or reads photos. */
+    @PluginMethod public void health(PluginCall call) {
+        getBridge().execute(()-> {
+            try {
+                ActivityManager manager=(ActivityManager)getContext().getSystemService(android.content.Context.ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo(); manager.getMemoryInfo(memory);
+                call.resolve(new JSObject().put("lowMemory",memory.lowMemory).put("availableMemory",memory.availMem)
+                    .put("cameraPermission",getPermissionState("camera").toString())
+                    .put("cameraEvents",new PendingCameraCapture(getContext()).events())
+                    .put("location",DeviceAccessHealth.location(getContext())).put("access",DeviceAccessHealth.folders(getContext())));
+            } catch(Exception error) { call.reject("Unable to check camera and memory health",error); }
+        });
+    }
     @PluginMethod public void diagnostics(PluginCall call) {
         try {
             PendingCameraCapture journal=new PendingCameraCapture(getContext());

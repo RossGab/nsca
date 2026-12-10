@@ -49,6 +49,7 @@ public class DriverStoragePlugin extends Plugin {
                     case "submitPhotos": store.submitPhotos(call.getString("taskKey","")); break;
                     case "prune": store.prune(call.getArray("ids",new com.getcapacitor.JSArray())); break;
                     case "stats": result=new JSObject(store.stats().toString()); break;
+                    case "healthStats": result=new JSObject(store.stats().put("pendingUploads",store.pendingUploads(call.getString("driverId",""))).toString()); break;
                     case "completeMigration": {
                         JSONObject stats=store.stats();
                         if(stats.getInt("tasks")!=call.getInt("tasks",-1) || stats.getInt("photos")!=call.getInt("photos",-1)) throw new IllegalStateException("Migration record counts do not match");

@@ -121,7 +121,7 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
                     if(destroyed) return;
                     if(cancelRequested) { cancelCapture(); return; }
 
-                     showReview();
+                     new PendingCameraCapture(DriverProfileCameraActivity.this).record("in_app_photo_captured","profile"); showReview();
                 }
                 @Override public void onError(ImageCaptureException error) {
                     busy=false;
@@ -152,6 +152,7 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
                     reviewBitmap=ready; review.setImageBitmap(ready); review.setVisibility(View.VISIBLE);
                     preview.setVisibility(View.GONE); use.setVisibility(View.VISIBLE); retake.setVisibility(View.VISIBLE);
                     cancel.setEnabled(true); status.setText("Check your photo before saving");
+                    new PendingCameraCapture(DriverProfileCameraActivity.this).record("in_app_photo_preview_ready","profile");
                 });
             } catch(Exception | OutOfMemoryError error) {
                 if(bitmap!=null) bitmap.recycle();
@@ -159,6 +160,7 @@ public final class DriverProfileCameraActivity extends AppCompatActivity {
                     busy=false; if(destroyed) return;
                     cancel.setEnabled(true); retake.setVisibility(View.VISIBLE);
                     status.setText("Unable to show photo. Retake it or Cancel.");
+                    recordCameraError("in_app_photo_preview_failed","review",error);
 
                 });
             } finally { if(temporary!=null) temporary.delete(); }

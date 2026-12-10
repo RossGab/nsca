@@ -37,9 +37,11 @@ public class DriverExportPlugin extends Plugin {
                     try(FileOutputStream output=new FileOutputStream(temporary)) { write(store,output,call);output.getFD().sync(); }
                     if(!temporary.renameTo(new File(dir,name)))throw new IOException("Cannot finalize export");
                 }
+                DeviceAccessHealth.record(getContext(),"automaticExport",true);
                 call.resolve(new JSObject().put("saved",true));
             } catch(Exception | OutOfMemoryError error) {
                 if(created!=null)try{getContext().getContentResolver().delete(created,null,null);}catch(Exception ignored){}
+                DeviceAccessHealth.record(getContext(),"automaticExport",false);
                 call.reject("Export part could not be saved: "+error.getMessage());
             } finally { if(temporary!=null&&temporary.exists())temporary.delete(); }
         });
