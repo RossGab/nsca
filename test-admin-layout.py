@@ -89,6 +89,12 @@ with sync_playwright() as p:
  }""")
  assert [x['text'] for x in ratings]==['Day 1 - Good','Day 3 - Good','Day 4 - Acceptable','Day 5 - Needs feedback','Day 6 - Needs feedback','Day 4 - Acceptable','Day 5 - Needs feedback','Completion rating unavailable','Completion rating unavailable',None]
  assert [x['feedback'] for x in ratings]==[False,False,False,True,True,False,True,False,False,False]
+ day_indicator=page.evaluate("""() => {
+  const task={status:'COMPLETED',assignedDate:'2026-12-10',completedAt:'2026-12-10T16:05:00Z'};
+  const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{},{showRating:false});
+  return {text:card.querySelector('.completion-day-indicator').textContent,rating:!!card.querySelector('.layout-completion-rating'),corrected:AdminLayout.completionDayLabel({...task,correctedCompletedAt:'2026-12-12T00:00:00+08:00'}),missing:AdminLayout.completionDayLabel({...task,assignedDate:''})};
+ }""")
+ assert day_indicator=={'text':'Completed on day 2','rating':False,'corrected':'Completed on day 3','missing':'Completion day unavailable'}
 
  page.locator('.layout-view-task').click()
  assert page.locator('.task-details').is_visible()

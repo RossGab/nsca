@@ -457,7 +457,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.84</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.86</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -2154,6 +2154,9 @@ function renderTaskCompletionTimes(task) {
     rows.push(`<div class="small" style="color:#18733c;font-weight:600;">Completed/updated: ${escapeAdminHtml(formatFirestoreDate(task.updatedAt))}</div>`);
   }
 
+  const dayLabel=window.AdminLayout?.completionDayLabel(task)||'Completion day unavailable';
+  rows.push(`<div class="small"><span class="completion-day-indicator" title="Calendar days in Philippine time. Assigned date counts as day 1.">${escapeAdminHtml(dayLabel)}</span></div>`);
+
   return rows.join("");
 }
 
@@ -2573,20 +2576,6 @@ function renderDynamicCompletedFields(t) {
       disabled
     >
 
-
-    <label class="full">
-      Original Completed At
-    </label>
-
-    <input
-      class="full"
-      value="${escapeHtml(
-        formatFirestoreDate(
-          t.completedAt
-        )
-      )}"
-      disabled
-    >
 
     ${t.correctedCompletedAt ? `
       <label class="full">

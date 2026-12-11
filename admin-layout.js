@@ -200,6 +200,11 @@
     return {days,category:days===null ? 'unknown' : days<=3 ? 'good' : days===4 ? 'acceptable' : 'late'};
   }
 
+  function completionDayLabel(task) {
+    const {days}=completionRating(task);
+    return days===null ? 'Completion day unavailable' : `Completed on day ${days}`;
+  }
+
   function addTaskSummary(container, task, open, {showRating=true}={}) {
     // Both layouts share the original detail editor and photo actions; never clone them.
     const summary = document.createElement('div'); summary.className = 'layout-task-summary layout-only';
@@ -232,6 +237,12 @@
         ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Manila'}).format(completedAt)
         : 'Not recorded');
       customer.appendChild(completedDate);
+      if(!showRating) {
+        const day=document.createElement('small');day.className='completion-day-indicator';
+        day.textContent=completionDayLabel(task);
+        day.title='Calendar days in Philippine time. Assigned date counts as day 1.';
+        customer.appendChild(day);
+      }
       if(showRating) {
       const rating = document.createElement('small'); rating.className = 'layout-completion-rating';
       const {days,category} = completionRating(task);
@@ -265,5 +276,5 @@
     });
     summary.appendChild(button); container.prepend(summary);
   }
-  window.AdminLayout = {updateCounts,addTaskSummary,completionRating,refreshFilters: () => refreshFilters()};
+  window.AdminLayout = {updateCounts,addTaskSummary,completionRating,completionDayLabel,refreshFilters: () => refreshFilters()};
 })();

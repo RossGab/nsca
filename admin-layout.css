@@ -156,3 +156,5 @@ html[data-admin-layout="new"][data-admin-theme="dark"] .layout-view-task { color
   html[data-admin-layout="new"] .layout-task-summary { grid-template-columns:1fr 1fr; }
   html[data-admin-layout="new"] .layout-task-customer { grid-column:1 / -1; }
 }
+
+.completion-day-indicator { display:table;padding:3px 7px;margin-top:4px;border:1px solid var(--nsca-border,#dce3ed);border-radius:5px;color:var(--nsca-text,#172033);font-size:12px;font-weight:600;line-height:1.5; }
