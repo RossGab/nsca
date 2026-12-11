@@ -94,7 +94,7 @@ with sync_playwright() as p:
   const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{},{showRating:false});
   return {text:card.querySelector('.completion-day-indicator').textContent,rating:!!card.querySelector('.layout-completion-rating'),corrected:AdminLayout.completionDayLabel({...task,correctedCompletedAt:'2026-12-12T00:00:00+08:00'}),missing:AdminLayout.completionDayLabel({...task,assignedDate:''})};
  }""")
- assert day_indicator=={'text':'Completed on day 2','rating':False,'corrected':'Completed on day 3','missing':'Completion day unavailable'}
+ assert day_indicator=={'text':'Completed after 1 day','rating':False,'corrected':'Completed after 2 days','missing':'Completion time unavailable'}
 
  page.locator('.layout-view-task').click()
  assert page.locator('.task-details').is_visible()

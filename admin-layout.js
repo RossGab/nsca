@@ -202,7 +202,7 @@
 
   function completionDayLabel(task) {
     const {days}=completionRating(task);
-    return days===null ? 'Completion day unavailable' : `Completed on day ${days}`;
+    return days===null ? 'Completion time unavailable' : days===1 ? 'Completed the same day' : `Completed after ${days-1} ${days===2 ? 'day' : 'days'}`;
   }
 
   function addTaskSummary(container, task, open, {showRating=true}={}) {
@@ -240,7 +240,7 @@
       if(!showRating) {
         const day=document.createElement('small');day.className='completion-day-indicator';
         day.textContent=completionDayLabel(task);
-        day.title='Calendar days in Philippine time. Assigned date counts as day 1.';
+        day.title='Calendar days between assignment and completion in Philippine time.';
         customer.appendChild(day);
       }
       if(showRating) {
