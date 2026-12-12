@@ -14,7 +14,7 @@ with sync_playwright() as p:
   elif file.is_file() and file.resolve().is_relative_to(root):route.fulfill(path=str(file))
   else:route.fulfill(status=404,body='')
  page.route('**/*',route_handler);page.goto('https://assign.test/assign.html',wait_until='networkidle')
- assert page.locator('.assign-sidebar').bounding_box()['x']>page.locator('.assign-workspace').bounding_box()['x']
+ assert page.locator('.assign-sidebar').bounding_box()['x']<page.locator('.assign-workspace').bounding_box()['x']
  assert page.locator('#assignNavigation [aria-current="page"]').inner_text()=='Manage tasks'
  assert page.locator('#assignNavigation').get_by_role('link',name='Completed tasks',exact=True).get_attribute('href')=='admin.html?view=completed'
  for id in ['csvFile','loadBtn','bulkBtn','filterDateFrom','filterDateTo','checkAll','searchBox','taskList']:
@@ -34,4 +34,4 @@ with sync_playwright() as p:
  page.locator('#assignMenuToggle').click();assert not page.locator('#assignNavigation').is_visible()
  assert not errors,errors
  browser.close()
-print('PASS: right sidebar, active navigation and dashboard links, existing task controls, persisted dark mode, holiday header and mobile menu without overflow.')
+print('PASS: left sidebar, active navigation and dashboard links, existing task controls, persisted dark mode, holiday header and mobile menu without overflow.')
