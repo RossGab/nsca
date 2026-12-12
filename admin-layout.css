@@ -1,3 +1,5 @@
+html { scrollbar-gutter:stable; }
+@supports not (scrollbar-gutter:stable) { html { overflow-y:scroll; } }
 /* The classic dashboard is unchanged unless its explicit opt-in is checked. */
 .admin-display-controls { display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
 .admin-switch { position:relative; min-height:38px; }

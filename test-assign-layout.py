@@ -15,6 +15,13 @@ with sync_playwright() as p:
   else:route.fulfill(status=404,body='')
  page.route('**/*',route_handler);page.goto('https://assign.test/assign.html',wait_until='networkidle')
  assert page.locator('.assign-sidebar').bounding_box()['x']<page.locator('.assign-workspace').bounding_box()['x']
+ assert page.locator('.assign-sidebar').bounding_box()['width']==220
+ before=page.locator('.assign-workspace').bounding_box()
+ page.evaluate("document.getElementById('taskList').style.height='3000px'")
+ after=page.locator('.assign-workspace').bounding_box()
+ assert abs(before['x']-after['x'])<1 and abs(before['width']-after['width'])<1,'Tall task lists must not shift page width'
+ page.evaluate("document.getElementById('taskList').style.height='0px'")
+
  assert page.locator('#assignNavigation [aria-current="page"]').inner_text()=='Manage tasks'
  assert page.locator('#assignNavigation').get_by_role('link',name='Completed tasks',exact=True).get_attribute('href')=='admin.html?view=completed'
  for id in ['csvFile','loadBtn','bulkBtn','filterDateFrom','filterDateTo','checkAll','searchBox','taskList']:
