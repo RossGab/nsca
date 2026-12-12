@@ -56,6 +56,9 @@ with sync_playwright() as p:
  assert page.locator('#openCount').inner_text()=='1'
  page.evaluate('testGraph()')
  assert page.locator('.completion-transfer-total strong').inner_text()=='2'
+ assert page.locator('.completion-transfer-date dt').all_inner_texts()==['Assigned 2026-12-09','Assigned 2026-12-10']
+ assert page.locator('.completion-transfer-date dd').all_inner_texts()==['1','1']
+ assert page.locator('.completion-transfer-summary').bounding_box()['x']>page.locator('.completion-chart-scroll').bounding_box()['x']
  assert 'Assigned 2026-12-09' in page.locator('.chart-legend').first.inner_text()
  assert page.locator('.chart-legend').first.locator('span').all_inner_texts()==['Assigned 2026-12-09','Assigned 2026-12-10']
  assert 'Assigned 2026-12-10' in page.locator('.completion-column').nth(21).get_attribute('title')

@@ -119,10 +119,17 @@ h2 { text-align:center; }
 .driver-heatmap-legend i { display:inline-block; width:12px; height:12px; margin-right:4px; border-radius:3px; vertical-align:-2px; }
 .summary-chart-card { background:#fff; border-radius:10px; padding:14px; margin-bottom:12px; box-shadow:0 0 4px rgba(0,0,0,.1); }
 .summary-chart-card h3 { margin:0 0 5px; font-size:16px; }
-.completion-chart-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:6px;flex-wrap:wrap; }
-.completion-transfer-total { margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:3px;flex-shrink:0; }
-.completion-transfer-total span { font-size:12px; }
-.completion-transfer-total strong { font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums; }
+.completion-chart-layout { display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start; }
+.completion-chart-layout .completion-chart-scroll { min-width:0; }
+.completion-transfer-summary { padding:16px;border:1px solid var(--nsca-border,#dce3ed);border-radius:10px; }
+.completion-transfer-total { display:flex;flex-direction:column;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--nsca-border,#dce3ed); }
+.completion-transfer-total span { font-size:13px; }
+.completion-transfer-total strong { font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums; }
+.completion-transfer-dates { display:flex;flex-direction:column;gap:14px;margin:16px 0 0; }
+.completion-transfer-date { display:flex;justify-content:space-between;align-items:start;gap:10px;font-size:12px; }
+.completion-transfer-date dt { display:flex;align-items:baseline;gap:6px;min-width:0; }
+.completion-transfer-date dd { margin:0;font-weight:700;font-variant-numeric:tabular-nums; }
+@media(max-width:700px) { .completion-chart-layout { grid-template-columns:minmax(0,1fr); } }
 .summary-chart-note { margin:0 0 14px; color:#667; font-size:12px; }
 .workload-row { display:grid; grid-template-columns:minmax(120px,220px) 1fr auto; gap:10px; align-items:center; margin:9px 0; }
 .workload-driver { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:700; }
@@ -461,7 +468,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.88</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.89</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -4123,9 +4130,10 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
   taskList.innerHTML = `
     ${driverSummaryViewSwitcher()}
     <section class="summary-chart-card">
-      <div class="completion-chart-heading"><h3>Completed Tasks by Hour</h3><div class="completion-transfer-total" title="Total of the displayed hourly bars for the selected dates, BA and job type filters"><span>Total transfers</span><strong>${totalTransfers.toLocaleString()}</strong></div></div>
+      <h3>Completed Tasks by Hour</h3>
       <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Uploaded during the selected dates, by hour in Philippine time. Assigned dates run oldest to newest from left to right. When there are more than five dates, the leftmost bar combines older assigned dates.</p>
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
+      <div class="completion-chart-layout">
       <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly uploads, separated by assigned date. Scroll horizontally for all hours.">
       <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,completion.groups.length*24*28)}px">
         ${Array.from({length:24},(_,hour)=>`<div class="transfer-hour${hour===currentHour ? ' completion-current-hour' : ''}" ${hour===currentHour ? 'aria-current="time" title="Current Philippine hour"' : ''}>
@@ -4136,6 +4144,11 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
               <span class="transfer-count">${count||''}</span><span class="transfer-bar" style="height:${height}px;background:${colors[index]}"></span></div>`;
           }).join('')}</div><span class="transfer-label">${String(hour).padStart(2,'0')}${hour===currentHour ? ' · Now' : ''}</span></div>`).join('')}
       </div></div>
+      <aside class="completion-transfer-summary" aria-label="Transfer totals by assigned date">
+        <div class="completion-transfer-total"><span>Total transfers</span><strong>${totalTransfers.toLocaleString()}</strong></div>
+        <dl class="completion-transfer-dates">${completion.groups.map((group,index)=>`<div class="completion-transfer-date"><dt><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</dt><dd>${group.counts.reduce((sum,count)=>sum+count,0).toLocaleString()}</dd></div>`).join('')}</dl>
+      </aside>
+      </div>
       ${completion.outside || completion.missing ? `<p class="summary-chart-note">Not plotted: ${completion.outside} completed outside the selected dates; ${completion.missing} without a valid completion time.</p>` : ''}
 
     </section>
