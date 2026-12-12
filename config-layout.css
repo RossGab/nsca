@@ -1,0 +1,18 @@
+﻿/* Shared administration shell, with configuration-specific builder and preview sizing. */
+.config-shell .app-header-actions { display:flex; }
+.config-shell .app-header-actions .app-nav-button { display:none; }
+.config-shell .layout { grid-template-columns:minmax(300px,.9fr) minmax(340px,1.1fr);min-height:0;border:1px solid var(--nsca-border);border-radius:12px; }
+.config-shell .builder { background:var(--nsca-surface);border-color:var(--nsca-border);border-radius:12px 0 0 12px; }
+.config-shell .builder .panel { padding:0; }
+.config-shell .preview { top:18px;height:calc(100vh - 36px); }
+.config-shell .driver-preview-scroll { height:calc(100vh - 80px); }
+@media(max-width:1120px) {
+ .config-shell .layout { grid-template-columns:minmax(0,1fr); }
+ .config-shell .builder { border-right:0;border-bottom:1px solid var(--nsca-border);border-radius:12px 12px 0 0; }
+ .config-shell .preview { position:relative;top:auto;height:auto;overflow:visible; }
+ .config-shell .driver-preview-scroll { height:auto;overflow:visible; }
+}
+@media(max-width:760px) {
+ .config-shell .app-header-actions { flex-direction:row; }
+ .config-shell .app-header-actions button { flex:1 1 auto; }
+}
