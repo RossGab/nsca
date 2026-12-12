@@ -185,16 +185,22 @@ select, input[type="date"] {
 <link rel="stylesheet" href="./admin-theme.css">
 <script src="./admin-dialog.js?v=4"></script>
 <link rel="stylesheet" href="./admin-dark-mode.css">
+<link rel="stylesheet" href="./admin-holiday.css">
+<link rel="stylesheet" href="./assign-layout.css?v=14">
+<script src="./assign-layout.js?v=14" defer></script>
 </head>
 
-<body>
+<body class="assign-shell">
+<aside class="assign-sidebar" aria-label="Administration menu"><div class="assign-sidebar-brand"><img src="./logo.jpg" alt="NSCA company logo"><div><strong>NSCA</strong><span>Task administration</span></div><button id="assignMenuToggle" type="button" aria-controls="assignNavigation" aria-expanded="false">Menu</button></div><nav id="assignNavigation" aria-label="Administration"><section><h2>Workspace</h2><a href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v11H3zM9 21v-8h6v8"/></svg><span>Dashboard</span></a><a href="admin.html?view=open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3zM3 7V4h6l2 3"/></svg><span>Open tasks</span></a><a href="admin.html?view=completed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg><span>Completed tasks</span></a><a href="assign.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v16h14V5h-4"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M8 12h8m-8 4h5"/></svg><span>Manage tasks</span></a><a href="admin.html?view=search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><span>Task search</span></a><a href="admin.html?view=map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Live map</span></a><a href="admin.html?view=summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M9 17v-5m5 5V7m5 10v-8"/></svg><span>Driver task summary</span></a></section><section><h2>People</h2><a href="add-driver.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m4-13v8m-4-4h8"/></svg><span>Add driver</span></a><a href="config.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span>Driver configuration</span></a></section><section><h2>Reports</h2><a href="admin.html?view=performance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M9 17v-5m5 5V7m5 10v-8"/></svg><span>Completion Performance</span></a><a href="report.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M9 17v-5m5 5V7m5 10v-8"/></svg><span>Reports</span></a><a href="upload-task.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v5h14v-5M12 16V3m-5 5 5-5 5 5"/></svg><span>Upload driver export</span></a><a href="driver_payroll/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-6 5h6"/></svg><span>Driver payroll confirmation</span></a></section><section><h2>Administration</h2><a href="admin.html?view=scope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zm-9 10 9 5 9-5m-18 5 9 5 9-5"/></svg><span>Admin BA scope</span></a></section></nav><div class="assign-sidebar-footer"><label class="assign-theme-switch"><input id="adminThemeToggle" type="checkbox"><span class="assign-switch-track" aria-hidden="true"></span><span>Dark mode</span></label></div></aside>
+<main class="assign-workspace">
 
-<header class="app-header">
+<header class="app-header admin-holiday-header">
+  <div class="admin-holiday-trim" aria-hidden="true"><span class="admin-holiday-bow"></span><span class="admin-holiday-bow"></span><span class="admin-holiday-bauble"></span><span class="admin-holiday-bauble"></span><span class="admin-holiday-bauble"></span></div>
   <div class="app-brand">
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.13</span></h1>
+      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.14</span></h1>
     </div>
   </div>
   <div class="app-header-actions">
@@ -246,8 +252,8 @@ select, input[type="date"] {
 <!-- FILTERS + BULK ACTION -->
 <div class="panel blue">
   <div class="actions">
-    <input type="date" id="filterDateFrom">
-    <input type="date" id="filterDateTo">
+    <input type="date" id="filterDateFrom" aria-label="Assigned from">
+    <input type="date" id="filterDateTo" aria-label="Assigned to">
     <button id="loadBtn" onclick="loadTasks()" style="
   background:#28a745;
   color:#fff;
@@ -258,11 +264,11 @@ select, input[type="date"] {
 ">
   🔄 Load Tasks
 </button>
-    <select id="filterDriver"><option value="">All Drivers</option></select>
-    <select id="filterJob"><option value="">All Job Types</option></select>
-    <select id="filterBA"><option value="">All BA</option></select>
-    <select id="filterDMZ"><option value="">All DMZ</option></select>
-    <select id="filterMRU"><option value="">All MRU</option></select>
+    <select id="filterDriver" aria-label="Filter by driver"><option value="">All Drivers</option></select>
+    <select id="filterJob" aria-label="Filter by job type"><option value="">All Job Types</option></select>
+    <select id="filterBA" aria-label="Filter by BA"><option value="">All BA</option></select>
+    <select id="filterDMZ" aria-label="Filter by DMZ"><option value="">All DMZ</option></select>
+    <select id="filterMRU" aria-label="Filter by MRU"><option value="">All MRU</option></select>
     <button id="bulkBtn" disabled onclick="openBulkActions()">Bulk Action</button>
     <span id="selectedCount" style="font-size:12px;color:#555;"></span>
     <label class="task-search" for="searchBox">
@@ -329,6 +335,7 @@ select, input[type="date"] {
 </div>
   
 <div id="taskList" style="margin-top:6px;"></div>
+</div>
 
 <div id="nscaMessage" class="nsca-message-overlay" role="dialog" aria-modal="true" aria-labelledby="nscaMessageTitle" aria-hidden="true">
   <div class="nsca-message-box">
@@ -344,6 +351,7 @@ select, input[type="date"] {
 </div>
 
 
+</main>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
 <script type="module">

@@ -468,7 +468,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.94</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.95</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -5465,6 +5465,11 @@ function setLoaderText(txt) {
     } else {
       showLoader("Loading tasks…");
       await loadCachedTasks("SUMMARY");
+      // Cross-page menu links select an existing dashboard action after initialization.
+      const requestedView=new URL(location.href).searchParams.get('view');
+      const menuViews={open:window.showAllOpenTasks,completed:window.showCompletedTasks,search:window.showTaskSearch,
+        map:window.toggleLiveMap,summary:window.showDriverTaskSummary,performance:window.showCompletionPerformance,scope:window.openAdminBAScope};
+      if(Object.hasOwn(menuViews,requestedView)) await menuViews[requestedView]();
     }
   } catch (e) {
     alert("Dashboard failed to load. Please refresh.");
