@@ -468,7 +468,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.89</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.91</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -506,7 +506,7 @@ button {
   <div class="card done">
     <div class="big" id="doneCount">0</div>
     Completed Tasks
-    <small style="display:block;font-size:12px">Uploaded in selected dates</small>
+    <small style="display:block;font-size:12px">Assigned in selected dates</small>
   </div>
 </div>
 
@@ -1944,8 +1944,7 @@ window.showFinishedDrivers = function() {
 };
 
 window.refreshDashboard = function () {
-  const uploadedTasks = uploadedDayTasks();
-  window.AdminLayout?.updateCounts(uploadedTasks);
+  window.AdminLayout?.updateCounts(window.__FIRESTORE_TASKS__ || []);
   updateFinishedDrivers();
   if (!window.__FIRESTORE_TASKS__) {
     openCount.innerText = 0;
@@ -1975,7 +1974,7 @@ window.refreshDashboard = function () {
   });
 
   openCount.innerText = open;
-  doneCount.innerText = uploadedTasks.filter(task=>task.status === "COMPLETED").length;
+  doneCount.innerText = done;
   doneCount.removeAttribute("title");
   slaOk.innerText = ok;
   slaWarn.innerText = warn;
@@ -3660,13 +3659,6 @@ async function loadAdminPageFromFirestore(status) {
   if (!window.__FIRESTORE_TASKS__) return;
 
   const requiresUploadedTasks=status === "COMPLETED" || status === "SUMMARY" && DRIVER_SUMMARY_VIEW === "graphs";
-  if (!requiresUploadedTasks) {
-    // Open tasks remain usable while the completed-upload count loads independently.
-    ensureReceivedTasks(status).catch(error=>{
-      console.warn('Uploaded-day count unavailable:',error);
-      if(CURRENT_STATUS===status) {doneCount.innerText='Unavailable';doneCount.title='Click Last sync to retry loading uploaded tasks.';}
-    });
-  }
   if (requiresUploadedTasks) {
     try {
       if (!await ensureReceivedTasks(status)) return;
@@ -4146,7 +4138,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
       </div></div>
       <aside class="completion-transfer-summary" aria-label="Transfer totals by assigned date">
         <div class="completion-transfer-total"><span>Total transfers</span><strong>${totalTransfers.toLocaleString()}</strong></div>
-        <dl class="completion-transfer-dates">${completion.groups.map((group,index)=>`<div class="completion-transfer-date"><dt><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</dt><dd>${group.counts.reduce((sum,count)=>sum+count,0).toLocaleString()}</dd></div>`).join('')}</dl>
+        <dl class="completion-transfer-dates">${completion.groups.map((group,index)=>({group,color:colors[index]})).reverse().map(({group,color})=>`<div class="completion-transfer-date"><dt><i class="legend-dot" style="background:${color}"></i>${escapeAdminHtml(group.label)}</dt><dd>${group.counts.reduce((sum,count)=>sum+count,0).toLocaleString()}</dd></div>`).join('')}</dl>
       </aside>
       </div>
       ${completion.outside || completion.missing ? `<p class="summary-chart-note">Not plotted: ${completion.outside} completed outside the selected dates; ${completion.missing} without a valid completion time.</p>` : ''}
