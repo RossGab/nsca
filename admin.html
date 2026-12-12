@@ -468,7 +468,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.91</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.92</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -4117,6 +4117,7 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     .filter(task=>!FILTER_JOBTYPE.size || FILTER_JOBTYPE.has(task.JOBTYPE));
   const completion = completionHours(uploadedTasks, DATE_FROM, DATE_TO, taskTimestampMillis,{basis:'uploaded'});
   const totalTransfers = completion.groups.reduce((total,group)=>total+group.counts.reduce((sum,count)=>sum+count,0),0);
+  const maxBarsPerHour = Math.max(1,...Array.from({length:24},(_,hour)=>completion.groups.filter(group=>group.counts[hour]>0).length));
   const colors = ['#9878e5', '#3fa8e0', '#37b597', '#e4ab45', '#e37892'];
 
   taskList.innerHTML = `
@@ -4127,10 +4128,11 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
       <div class="completion-chart-layout">
       <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly uploads, separated by assigned date. Scroll horizontally for all hours.">
-      <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,completion.groups.length*24*28)}px">
+      <div class="transfer-chart completion-chart" style="min-width:${Math.max(900,maxBarsPerHour*24*28)}px">
         ${Array.from({length:24},(_,hour)=>`<div class="transfer-hour${hour===currentHour ? ' completion-current-hour' : ''}" ${hour===currentHour ? 'aria-current="time" title="Current Philippine hour"' : ''}>
           <div class="completion-bars">${completion.groups.map((group,index)=>{
             const count=group.counts[hour];
+            if(!count) return '';
             const height=completion.max ? (count ? Math.max(3,count/completion.max*155) : 0) : 0;
             return `<div class="completion-column" title="${escapeAdminHtml(group.label)} | ${String(hour).padStart(2,'0')}:00-${String(hour).padStart(2,'0')}:59 | ${count} completed" tabindex="0">
               <span class="transfer-count">${count||''}</span><span class="transfer-bar" style="height:${height}px;background:${colors[index]}"></span></div>`;

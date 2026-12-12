@@ -62,8 +62,10 @@ with sync_playwright() as p:
  assert page.locator('.completion-transfer-summary').bounding_box()['x']>page.locator('.completion-chart-scroll').bounding_box()['x']
  assert 'Assigned 2026-12-09' in page.locator('.chart-legend').first.inner_text()
  assert page.locator('.chart-legend').first.locator('span').all_inner_texts()==['Assigned 2026-12-09','Assigned 2026-12-10']
- assert 'Assigned 2026-12-10' in page.locator('.completion-column').nth(21).get_attribute('title')
+ assert 'Assigned 2026-12-10' in page.locator('.completion-column').nth(1).get_attribute('title')
  assert page.locator('.completion-column[title*="10:00-"][title*="1 completed"]').count()==2
+ assert page.locator('.completion-column').count()==2,'Zero-count dates must not reserve empty bar slots'
+ assert page.locator('.completion-chart .transfer-hour').count()==24,'Keep the full hourly timeline'
  assert page.evaluate('queries.length')==4,'Switching tabs must reuse loaded results'
  assert page.evaluate('__FIRESTORE_TASKS__.length')==4,'Assigned dataset must remain unchanged'
  page.evaluate('testScope()');assert page.evaluate('queries.length')==8,'BA scopes must have separate caches'
