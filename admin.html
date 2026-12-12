@@ -119,6 +119,10 @@ h2 { text-align:center; }
 .driver-heatmap-legend i { display:inline-block; width:12px; height:12px; margin-right:4px; border-radius:3px; vertical-align:-2px; }
 .summary-chart-card { background:#fff; border-radius:10px; padding:14px; margin-bottom:12px; box-shadow:0 0 4px rgba(0,0,0,.1); }
 .summary-chart-card h3 { margin:0 0 5px; font-size:16px; }
+.completion-chart-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:6px;flex-wrap:wrap; }
+.completion-transfer-total { margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:3px;flex-shrink:0; }
+.completion-transfer-total span { font-size:12px; }
+.completion-transfer-total strong { font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums; }
 .summary-chart-note { margin:0 0 14px; color:#667; font-size:12px; }
 .workload-row { display:grid; grid-template-columns:minmax(120px,220px) 1fr auto; gap:10px; align-items:center; margin:9px 0; }
 .workload-driver { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:700; }
@@ -457,7 +461,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.87</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.88</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -4113,12 +4117,13 @@ function renderDriverSummaryGraphs(filteredTasks, rows) {
     .filter(task=>!FILTER_BA.size || FILTER_BA.has(task.BA))
     .filter(task=>!FILTER_JOBTYPE.size || FILTER_JOBTYPE.has(task.JOBTYPE));
   const completion = completionHours(uploadedTasks, DATE_FROM, DATE_TO, taskTimestampMillis,{basis:'uploaded'});
+  const totalTransfers = completion.groups.reduce((total,group)=>total+group.counts.reduce((sum,count)=>sum+count,0),0);
   const colors = ['#9878e5', '#3fa8e0', '#37b597', '#e4ab45', '#e37892'];
 
   taskList.innerHTML = `
     ${driverSummaryViewSwitcher()}
     <section class="summary-chart-card">
-      <h3>Completed Tasks by Hour</h3>
+      <div class="completion-chart-heading"><h3>Completed Tasks by Hour</h3><div class="completion-transfer-total" title="Total of the displayed hourly bars for the selected dates, BA and job type filters"><span>Total transfers</span><strong>${totalTransfers.toLocaleString()}</strong></div></div>
       <p class="summary-chart-note">${DATE_FROM} to ${DATE_TO} &middot; Uploaded during the selected dates, by hour in Philippine time. Assigned dates run oldest to newest from left to right. When there are more than five dates, the leftmost bar combines older assigned dates.</p>
       <div class="chart-legend" style="margin:0 0 12px">${completion.groups.map((group,index)=>`<span><i class="legend-dot" style="background:${colors[index]}"></i>${escapeAdminHtml(group.label)}</span>`).join('')}</div>
       <div class="completion-chart-scroll" tabindex="0" aria-label="Hourly uploads, separated by assigned date. Scroll horizontally for all hours.">
