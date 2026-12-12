@@ -77,6 +77,8 @@ with sync_playwright() as p:
  assert page.locator('#layoutPendingCount').inner_text()=='1'
  assert page.locator('#layoutTotalCount').inner_text()=='3'
  assert page.locator('.layout-task-summary').is_visible()
+ assert not page.locator('.actions > .openBtn').is_visible()
+ assert not page.locator('.actions > .doneBtn').is_visible()
  assert page.locator('.layout-task-date').inner_text()=='Assigned: 05 Dec 2026'
  ratings=page.evaluate("""() => {
   const rate=task=>{const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{});return {text:card.querySelector('.layout-completion-rating')?.textContent||null,feedback:!!card.querySelector('.layout-completion-feedback')};};
@@ -95,6 +97,14 @@ with sync_playwright() as p:
   return {text:card.querySelector('.completion-day-indicator').textContent,rating:!!card.querySelector('.layout-completion-rating'),corrected:AdminLayout.completionDayLabel({...task,correctedCompletedAt:'2026-12-12T00:00:00+08:00'}),missing:AdminLayout.completionDayLabel({...task,assignedDate:''})};
  }""")
  assert day_indicator=={'text':'Completed after 1 day','rating':False,'corrected':'Completed after 2 days','missing':'Completion time unavailable'}
+ tones=page.evaluate("""() => [0,1,3,4,5,8].map(elapsed=>{
+  const task={status:'COMPLETED',assignedDate:'2026-12-01',completedAt:'2026-12-'+String(elapsed+1).padStart(2,'0')+'T12:00:00+08:00'};
+  const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{},{showRating:false});document.body.append(card);
+  const badge=card.querySelector('.completion-day-indicator');const result={tone:badge.dataset.completionTone,color:getComputedStyle(badge).backgroundColor};card.remove();return result;
+ })""")
+ assert [x['tone'] for x in tones]==['same-day','within-three','within-three','four-days','late','late']
+ assert [x['color'] for x in tones]==['rgb(33, 122, 60)','rgb(220, 244, 223)','rgb(220, 244, 223)','rgb(255, 240, 189)','rgb(182, 55, 66)','rgb(182, 55, 66)']
+
 
  page.locator('.layout-view-task').click()
  assert page.locator('.task-details').is_visible()

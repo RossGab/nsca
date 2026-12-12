@@ -468,7 +468,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.92</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.94</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -2165,7 +2165,8 @@ function renderTaskCompletionTimes(task) {
   }
 
   const dayLabel=window.AdminLayout?.completionDayLabel(task)||'Completion time unavailable';
-  rows.push(`<div class="small"><span class="completion-day-indicator" title="Calendar days between assignment and completion in Philippine time.">${escapeAdminHtml(dayLabel)}</span></div>`);
+  const dayTone=window.AdminLayout?.completionDayTone(task)||'unknown';
+  rows.push(`<div class="small"><span class="completion-day-indicator" data-completion-tone="${dayTone}" title="Calendar days between assignment and completion in Philippine time.">${escapeAdminHtml(dayLabel)}</span></div>`);
 
   return rows.join("");
 }

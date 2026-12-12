@@ -200,6 +200,12 @@
     return {days,category:days===null ? 'unknown' : days<=3 ? 'good' : days===4 ? 'acceptable' : 'late'};
   }
 
+  function completionDayTone(task) {
+    const {days}=completionRating(task);
+    const elapsed=days===null ? null : days-1;
+    return elapsed===null ? 'unknown' : elapsed===0 ? 'same-day' : elapsed<=3 ? 'within-three' : elapsed===4 ? 'four-days' : 'late';
+  }
+
   function completionDayLabel(task) {
     const {days}=completionRating(task);
     return days===null ? 'Completion time unavailable' : days===1 ? 'Completed the same day' : `Completed after ${days-1} ${days===2 ? 'day' : 'days'}`;
@@ -240,6 +246,7 @@
       if(!showRating) {
         const day=document.createElement('small');day.className='completion-day-indicator';
         day.textContent=completionDayLabel(task);
+        day.dataset.completionTone=completionDayTone(task);
         day.title='Calendar days between assignment and completion in Philippine time.';
         customer.appendChild(day);
       }
@@ -276,5 +283,5 @@
     });
     summary.appendChild(button); container.prepend(summary);
   }
-  window.AdminLayout = {updateCounts,addTaskSummary,completionRating,completionDayLabel,refreshFilters: () => refreshFilters()};
+  window.AdminLayout = {updateCounts,addTaskSummary,completionRating,completionDayLabel,completionDayTone,refreshFilters: () => refreshFilters()};
 })();
