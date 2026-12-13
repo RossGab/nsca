@@ -22,9 +22,10 @@ const exported=builder.slice(a,builder.indexOf('\n`;',a));
 let saved=null;
 const ctx={PHOTO_CAPTURE_STARTING:false,PHOTO_CAPTURE_BUSY:false,CURRENT_TASK:null,VERSION:'APK test',Blob,
  storageDiagnostic:{flush(){},events:()=>[{event:'camera_launched'}]},nativeCameraRecovery:{diagnostics:async()=>({recentProcessExits:[{reason:3}]})},
- saveNativeFile:async(blob,name)=>{saved={data:JSON.parse(await blob.text()),name}},alert(){}};
+ window:{DriverAppHealthSnapshot:{storageError:'Health check timed out'}},saveNativeFile:async(blob,name)=>{saved={data:JSON.parse(await blob.text()),name}},alert(){}};
 vm.createContext(ctx);vm.runInContext(exported,ctx);await ctx.exportDriverDiagnostics();
 assert.equal(saved.data.version,'APK test');assert.equal(saved.data.native.recentProcessExits[0].reason,3);
 assert.ok(saved.name.startsWith('driver-diagnostics-'));assert.equal(saved.data.photos,undefined);
+assert.equal(saved.data.appHealth.storageError,'Health check timed out');assert.equal(ctx.window.DriverExportDiagnostics,ctx.exportDriverDiagnostics);
 saved=null;ctx.PHOTO_CAPTURE_STARTING=true;await ctx.exportDriverDiagnostics();assert.equal(saved,null);
 console.log('PASS: diagnostic report export is local and bounded to events/device information, without photos.');

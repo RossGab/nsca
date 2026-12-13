@@ -9,7 +9,7 @@ if(mount) {
   document.head.appendChild(style);
   mount.innerHTML='<button id="appHealthButton" type="button" aria-expanded="false" aria-controls="appHealthPanel"><span id="appHealthDot" aria-hidden="true"></span><span data-label>App health: Checking…</span></button><section id="appHealthPanel" aria-label="Android app health" hidden><p data-summary>Checking saved Android data…</p><p data-storage></p><p data-records></p><p data-uploads></p><p data-checked></p></section>';
   const button=mount.querySelector('button'),panel=mount.querySelector('section');
-  let busy=false,lastCheck=0,stats,device,pending=0,storageFailed=false,deviceFailed=false;
+  let busy=false,lastCheck=0,stats,device,pending=0,storageFailed=false,deviceFailed=false,storageError=null,deviceError=null,exportingDiagnostics=false;
   const runtimeErrors=[];
   const symbols={good:'M5 12l4 4L19 6',attention:'M12 8v5m0 4h.01M12 3L2 21h20L12 3z',failed:'M6 6l12 12M18 6L6 18',unknown:'M5 12h14'};
   const labels={good:'Good',attention:'Needs attention',failed:'Failed',unknown:'Not checked'};
@@ -24,6 +24,20 @@ if(mount) {
   panel.replaceChildren();
   const list=document.createElement('div');panel.append(list);
   const checked=document.createElement('p');checked.style.cssText='font-size:.86em;color:#64748b';panel.append(checked);
+  const exportButton=document.createElement('button');exportButton.type='button';exportButton.id='appHealthExportDiagnostics';
+  exportButton.textContent='Export diagnostics';exportButton.hidden=true;
+  exportButton.style.cssText='display:none;width:100%;min-height:44px;margin-top:12px;padding:10px 14px;border:0;border-radius:8px;background:#17436a;color:#fff;font:inherit;font-weight:600';
+  const exportHelp=document.createElement('p');exportHelp.textContent='Save the report and send it to your admin.';exportHelp.hidden=true;
+  panel.append(exportButton,exportHelp);
+  // The same export function and capture safeguards are used by Settings.
+  exportButton.onclick=async()=>{
+    if(exportingDiagnostics)return;
+    if(typeof window.DriverExportDiagnostics!=='function')return window.nscaAlert('Please wait for the app to finish opening, then try again.');
+    exportingDiagnostics=true;exportButton.disabled=true;exportButton.textContent='Exporting...';
+    try {await window.DriverExportDiagnostics();}
+    finally {exportingDiagnostics=false;exportButton.disabled=false;exportButton.textContent='Export diagnostics';}
+  };
+
   // Keep the existing indicator, but give it a symbol and a short summary too.
   const dot=mount.querySelector('#appHealthDot');dot.style.cssText='width:20px;height:20px;flex:none;background:none;border-radius:0';
   function render() {
@@ -32,6 +46,9 @@ if(mount) {
     const input={stats,storageFailed,device,deviceFailed,pending,delivery,errors,gps:window.DriverGpsHealth};
     const result=evaluateHealth(input);
     const rows=healthRows({...input,result});
+    window.DriverAppHealthSnapshot={checkedAt:lastCheck||null,checks:rows,storageError,deviceError};
+    const hasFailure=rows.some(row=>row.state==='failed');
+    exportButton.hidden=!hasFailure;exportButton.style.display=hasFailure?'block':'none';exportHelp.hidden=!hasFailure;
     const state=rows.some(row=>row.state==='failed') ? 'failed' : rows.some(row=>row.state==='attention') ? 'attention' : result.unknown.length ? 'unknown' : 'good';
     mount.querySelector('[data-label]').textContent='App health: '+(state==='unknown' ? 'Checks incomplete' : labels[state]);
     dot.style.color=colors[state];dot.replaceChildren(icon(state));
@@ -64,6 +81,8 @@ if(mount) {
           return {stats,pending:stats.pendingUploads};
         }),bounded(()=>camera.health())]);
       storageFailed=saved.status==='rejected';deviceFailed=phone.status==='rejected';
+      storageError=storageFailed?String(saved.reason?.message||saved.reason):null;
+      deviceError=deviceFailed?String(phone.reason?.message||phone.reason):null;
       if(!storageFailed) {stats=saved.value.stats;pending=saved.value.pending;}
       if(!deviceFailed) device=phone.value;
     } finally {lastCheck=Date.now();busy=false;render();}

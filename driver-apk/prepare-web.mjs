@@ -178,10 +178,11 @@ async function exportDriverDiagnostics() {
   if(PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK) return alert('Finish saving your photo before exporting diagnostics.');
   try {
     storageDiagnostic.flush();
-    const payload={version:VERSION,exportedAt:new Date().toISOString(),native:await nativeCameraRecovery.diagnostics(),appEvents:storageDiagnostic.events()};
+    const payload={version:VERSION,exportedAt:new Date().toISOString(),native:await nativeCameraRecovery.diagnostics(),appEvents:storageDiagnostic.events(),appHealth:window.DriverAppHealthSnapshot||null};
     await saveNativeFile(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'driver-diagnostics-'+Date.now()+'.json');
   } catch(error) { alert('Unable to export diagnostics. '+error.message); }
 }
+window.DriverExportDiagnostics=exportDriverDiagnostics;
 `;
 
 

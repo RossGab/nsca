@@ -1,4 +1,4 @@
-# APK 1.0.428
+# APK 1.0.429
 
-- App health is easier to read, with short status rows and clear icons for Good, Needs attention and Failed.
-- Instructions appear only beside items that need action. Untested checks remain clearly marked.
+- Export diagnostics directly from App health when a check fails.
+- Diagnostic reports include the failed health checks to help your admin investigate.
