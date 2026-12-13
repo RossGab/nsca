@@ -34,9 +34,19 @@ async function saveTaskDraft(taskKey, deliveryData) { await driverNative.request
   source=replaceRange(source,'async function deletePhotoFromDB(','async function archiveTransferredLocalTask(',`
 async function deletePhotoFromDB(id) { await driverNative.request({operation:'delete',store:'photos',id}); }
 async function deleteTaskFromIndexedDB(taskKey,reason='unspecified') {
+  let pendingCleanup=[];
+  if(reason==='verified_sync') {
+    try {pendingCleanup=await syncedCaptureCleanup().prepare(taskKey);}
+    catch(error) {storageDiagnostic.record('synced_recovery_cleanup_failed',{taskKey,error:String(error)});}
+  }
   await driverNative.request({operation:'delete',store:'tasks',id:taskKey});
   taskCalendar.removeTask(taskKey);
-  storageDiagnostic.record('task_deleted',{taskId:taskKey,reason,backend:'native'});
+  storageDiagnostic.record('task_deleted',{taskId:taskKey,reason,driverId:DRIVER_ID,backend:'native'});
+  if(reason==='verified_sync') {
+    storageDiagnostic.flush();
+    for(const row of pendingCleanup)await syncedCaptureCleanup().cleanup(row);
+    if(pendingCleanup.length)await refreshSyncedCaptureState();
+  }
 }
 `);
   source=replaceRange(source,'async function requestPersistentStorage()','// ✅ Default to today',`

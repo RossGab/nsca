@@ -1,4 +1,4 @@
-export function createCaptureRecovery({camera, driverId, isBusy, onRecovered, onUnconfirmed = () => {}, notify, onBlocked=null, retryToken=null, onState=()=>{}, record = () => {}}) {
+export function createCaptureRecovery({camera, driverId, isBusy, onRecovered, onUnconfirmed = () => {}, notify, cleanupVerified=null, onBlocked=null, retryToken=null, onState=()=>{}, record = () => {}}) {
   let running=null;
   const warned=new Set(),blocked=new Map();
   async function recover(startup) {
@@ -9,6 +9,7 @@ export function createCaptureRecovery({camera, driverId, isBusy, onRecovered, on
       for(const delay of [1000,3000,10000]) setTimeout(()=>void api.run(),delay);
     }
     for (const row of mine) {
+      if(cleanupVerified && await cleanupVerified(row)) {blocked.delete(row.captureId);continue;}
       if (row.phase !== 'confirmed') { if(row.fileBytes>0) onUnconfirmed(row); continue; }
       const token=retryToken?await retryToken(row):null;
       const previous=blocked.get(row.captureId);

@@ -141,6 +141,14 @@ public class DriverCameraPlugin extends Plugin {
             } catch(Exception error) { call.reject("Photo recovery acknowledgement pending",error); }
         });
     }
+    @PluginMethod public void cleanupSyncedCapture(PluginCall call) {
+        getBridge().execute(() -> {
+            try(NativeDriverStore store=new NativeDriverStore(getContext())) {
+                boolean removed=new PendingCameraCapture(getContext()).cleanupSyncedCapture(store,call.getString("captureId"),call.getString("driverId",""));
+                call.resolve(new JSObject().put("status",removed?"removed":"alreadyRemoved"));
+            } catch(Exception error) { call.reject("Recovery photo kept: "+error.getMessage(),error); }
+        });
+    }
     @PluginMethod public void previewCapture(PluginCall call) {
         getBridge().execute(() -> {
             File output=null;

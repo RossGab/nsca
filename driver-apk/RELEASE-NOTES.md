@@ -1,5 +1,5 @@
-# APK 1.0.430
+# APK 1.0.431
 
-- Dismiss a retained-photo notice with Okay without deleting the photo.
-- App health now shows photos waiting for recovery and offers Export diagnostics.
-- Stop repeating the same recovery attempt while its task and saved photo are unchanged.
+- Remove leftover recovery photos after the task has successfully synced and been removed from the phone.
+- Clear the old recovery notice and health warning once verified cleanup finishes.
+- Keep photos when successful sync cannot be confirmed.

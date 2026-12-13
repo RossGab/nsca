@@ -121,10 +121,48 @@ source = source.replace('    const previous = PHOTO_BUFFER[taskKey]?.[photoIndex
 source = source.replace('    await restoreCapturedPhotoDetails();\n    reportInterruptedCapture();', '    const handledNativeCapture = await recoverInterruptedNativeCapture(true);\n    await restoreCapturedPhotoDetails();\n    if (!handledNativeCapture) reportInterruptedCapture();');
 source = source.replace('  await loadTasks();\n})();', '  await loadTasks();\n  void recoverInterruptedNativeCapture();\n})();');
 if (!source.includes('await recoverInterruptedNativeCapture(true)')) throw new Error('Camera startup recovery integration point missing');
+source = 'import { createSyncedCaptureCleanup } from ' + JSON.stringify(path.join(base,'synced-capture-cleanup.mjs').replaceAll('\\','/')) + ';\n' + source;
 source = 'import { createRecoveryNotice } from ' + JSON.stringify(path.join(base,'recovery-notice.mjs').replaceAll('\\','/')) + ';\n' + source;
 source = 'import { createCaptureRecovery } from ' + JSON.stringify(path.join(base,'capture-recovery.mjs').replaceAll('\\','/')) + ';\n' + source;
 source += `
-var cameraRecoveryController,retainedPhotoNotice;
+var cameraRecoveryController,retainedPhotoNotice,syncedCaptureCleanupController;
+function syncedCaptureCleanup() {
+  return syncedCaptureCleanupController ||= createSyncedCaptureCleanup({camera:nativeCameraRecovery,storage:driverNative,
+    driverId:()=>DRIVER_ID,events:()=>storageDiagnostic.events(),verifyRemote:verifyOldSyncedCapture,
+    record:(event,details)=>{
+      storageDiagnostic.record(event,details);
+      if(event==='synced_recovery_photo_removed') {
+        for(const prefix of ['retained-','review-']) {
+          const item=document.getElementById(prefix+details.captureId),panel=item?.parentElement;
+          item?.remove();if(panel&&!panel.children.length)panel.remove();
+        }
+      }
+    }});
+}
+async function refreshSyncedCaptureState() {
+  try {
+    const rows=(await nativeCameraRecovery.pendingCaptures()).captures||[];
+    const remaining=rows.filter(row=>String(row.driverId||'').trim().toUpperCase()===String(DRIVER_ID).trim().toUpperCase()&&row.fileBytes>0).length;
+    window.DriverPhotoRecovery={remaining,failed:false};window.dispatchEvent(new Event('driver-photo-recovery'));
+    if(!remaining){setStorageWarning('cameraRecovery','');retainedPhotoNotices().clear();}
+  } catch(error) {storageDiagnostic.record('synced_recovery_cleanup_failed',{error:String(error)});}
+}
+async function verifyOldSyncedCapture(row) {
+  if(!navigator.onLine)return null;
+  let timer;
+  try {
+    const snapshot=await Promise.race([getDocFromServer(fsDoc(firestore,'TASK',row.taskKey)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Sync verification timed out')),10000);})]);
+    if(!snapshot.exists()||snapshot.metadata.fromCache)return null;
+    const task=snapshot.data();
+    const stamp=value=>typeof value?.toMillis==='function'?value.toMillis():Date.parse(value);
+    const completed=stamp(task.completedAt),taken=stamp(row.takenAt),photoTaken=stamp(task['photo'+row.photoIndex+'TakenAt']);
+    const owner=String(task.completedBy||task.driverId||task.agentId||'').trim().toUpperCase();
+    if(task.deleted===true || task.status!=='COMPLETED' || task.workStatus!=='completed' || owner!==String(row.driverId).trim().toUpperCase())return null;
+    if(typeof task['photo'+row.photoIndex+'Url']!=='string' || !task['photo'+row.photoIndex+'Url'].toLowerCase().startsWith('https://') || !Number.isFinite(completed) || !Number.isFinite(taken) || !Number.isFinite(photoTaken) || photoTaken<taken || completed<taken)return null;
+    return completed;
+  } catch(error) {storageDiagnostic.record('synced_recovery_verification_failed',{captureId:row.captureId,error:String(error)});return null;}
+  finally {clearTimeout(timer);}
+}
 function retainedPhotoNotices() {
   return retainedPhotoNotice ||= createRecoveryNotice({preferences:driverPreferences,owner:()=>DRIVER_ID,
     clearWarning:()=>setStorageWarning('cameraRecovery',''),exportDiagnostics:()=>exportDriverDiagnostics()});
@@ -135,6 +173,7 @@ async function recoverInterruptedNativeCapture(startup = false) {
     isBusy:()=>PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || SYNC_RUNNING || EXPORT_RUNNING || IS_DOWNLOADING || LOAD_IN_PROGRESS || Object.values(submitLock).some(Boolean),
     onRecovered:async()=>{await restoreCapturedPhotoDetails();applyFiltersOnly();},
     onUnconfirmed:row=>offerNativePhotoReview(row),
+    cleanupVerified:row=>syncedCaptureCleanup().cleanup(row),
     onBlocked:(row,result)=>retainedPhotoNotices().show(row,result),
     retryToken:async row=>{
       const [task,photo]=await Promise.all([getTaskFromIndexedDB(row.taskKey),driverNative.request({operation:'get',store:'photos',id:row.taskKey+'_'+row.photoIndex})]);

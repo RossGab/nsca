@@ -50,4 +50,35 @@ public class PendingCameraCaptureTest {
         assertEquals("compact",last.getJSONObject("details").getString("attempt"));
         assertTrue(last.getJSONObject("details").getString("error0").contains("Unsupported size"));
     }
+
+    private JSONObject proof(JSONObject row) throws Exception {
+        return new JSONObject().put("key","verified-sync-capture:"+row.getString("captureId"))
+            .put("captureId",row.getString("captureId")).put("taskKey",row.getString("taskKey"))
+            .put("driverId","driver").put("reason","verified_sync").put("verifiedAt",System.currentTimeMillis());
+    }
+    @Test public void syncedCleanupRequiresProofAndAbsentTask() throws Exception {
+        JSONObject row=start();String id=row.getString("captureId");File file=new File(row.getString("path"));
+        try(NativeDriverStore store=new NativeDriverStore(context)) {
+            try {journal.cleanupSyncedCapture(store,id,"driver");fail();}catch(IOException expected){}assertTrue(file.exists());
+            store.write("meta",new JSONArray().put(proof(row)),false,false);
+            store.write("tasks",new JSONArray().put(new JSONObject().put("_key","one").put("driverId","driver").put("status","LOCAL_COMPLETED")),false,false);
+            try {journal.cleanupSyncedCapture(store,id,"driver");fail();}catch(IOException expected){}assertTrue(file.exists());
+            store.delete("tasks","one");
+            assertTrue(journal.cleanupSyncedCapture(store,id,"driver"));assertFalse(file.exists());
+            assertNull(store.get("meta","verified-sync-capture:"+id));
+            assertFalse(journal.cleanupSyncedCapture(store,id,"driver"));
+        }
+    }
+    @Test public void syncedCleanupRejectsWrongOwnerAndOlderReceiptAndKeepsOtherPhotos() throws Exception {
+        JSONObject row=start(),other=start();String id=row.getString("captureId");File file=new File(row.getString("path"));
+        try(NativeDriverStore store=new NativeDriverStore(context)) {
+            store.write("meta",new JSONArray().put(proof(row)),false,false);
+            try {journal.cleanupSyncedCapture(store,id,"another-driver");fail();}catch(IOException expected){}assertTrue(file.exists());
+            store.write("meta",new JSONArray().put(proof(row).put("verifiedAt",0)),false,false);
+            try {journal.cleanupSyncedCapture(store,id,"driver");fail();}catch(IOException expected){}assertTrue(file.exists());
+            store.write("meta",new JSONArray().put(proof(row)),false,false);
+            assertTrue(journal.cleanupSyncedCapture(store,id,"driver"));
+            assertTrue(new File(other.getString("path")).exists());
+        }
+    }
 }

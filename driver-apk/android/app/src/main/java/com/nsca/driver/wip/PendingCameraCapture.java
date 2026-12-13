@@ -55,6 +55,31 @@ public final class PendingCameraCapture {
             else { record("camera_cancelled",id); remove(id); }
         }
     }
+    public boolean cleanupSyncedCapture(NativeDriverStore store,String id,String driver) throws Exception {
+        synchronized(PendingCameraCapture.class) {
+            JSONObject pending;
+            try { pending=get(id); } catch(FileNotFoundException missing) { return false; }
+            driver=driver==null?"":driver.trim();
+            JSONObject proof=store.get("meta","verified-sync-capture:"+id);
+            String taskKey=pending.getString("taskKey");
+            if(driver.isEmpty() || !driver.equalsIgnoreCase(pending.optString("driverId").trim()) || proof==null ||
+                !"verified_sync".equals(proof.optString("reason")) || !id.equals(proof.optString("captureId")) ||
+                !taskKey.equals(proof.optString("taskKey")) || !driver.equalsIgnoreCase(proof.optString("driverId").trim()))
+                throw new IOException("Verified sync receipt is required before removing a recovery photo");
+            java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US);
+            format.setTimeZone(TimeZone.getTimeZone("UTC"));format.setLenient(false);
+            java.text.ParsePosition position=new java.text.ParsePosition(0);
+            String takenAt=pending.getString("takenAt");Date taken=format.parse(takenAt,position);
+            long verified=proof.optLong("verifiedAt",-1);
+            if(taken==null || position.getIndex()!=takenAt.length() || verified<taken.getTime() || verified>System.currentTimeMillis())
+                throw new IOException("The sync receipt does not cover this captured photo");
+            if(store.get("tasks",taskKey)!=null)throw new IOException("Task is still stored on this phone; recovery photo kept");
+            remove(id);
+            store.delete("meta","verified-sync-capture:"+id);
+            record("synced_recovery_photo_removed",id);
+            return true;
+        }
+    }
     public void remove(String id) throws Exception {
         synchronized(PendingCameraCapture.class) {
             JSONObject pending=get(id);
