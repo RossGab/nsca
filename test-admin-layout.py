@@ -124,6 +124,25 @@ with sync_playwright() as p:
  assert page.locator('.actions .assign').first.is_visible()
  toggle.check()
  assert page.locator('.task-details input').input_value()=='Keep this unsaved draft'
+ # Use the real task-detail markup to verify compact columns preserve every value.
+ detail_source=(root/'admin.html').read_text(encoding='utf-8')
+ detail_function=detail_source[detail_source.index('function renderTaskDetails(t)'):detail_source.index('function initLazyPhotos()')]
+ page.add_script_tag(content=detail_function)
+ preserved=page.evaluate("""() => {
+  window.DRIVER_CACHE={DRIVER:{name:'Example Driver'}};
+  const task={driverId:'DRIVER',JOBTYPE:'BILLING',BA:'MMS',DMZ:'S5',MRU:'2088',BG:'BG10',SEQUENCE:'40',METERNUMBER:'1506537121',ACCOUNTNUMBER:'11107116',CUSTOMERNAME:'Example Customer',ADDRESS:'Complete address stays visible',ZIPCODE:'1234',deliveryType:'D1-Received',LATITUDE:14.5,LONGITUDE:121.1};
+  const details=document.querySelector('.task-details');details.innerHTML=renderTaskDetails(task);
+  const fields=[...details.querySelectorAll('[data-field]')];
+  return fields.map(e=>({field:e.dataset.field,value:e.value,disabled:e.disabled}));
+ }""")
+ assert len(preserved)==15 and all(x['disabled'] for x in preserved)
+ assert next(x['value'] for x in preserved if x['field']=='ADDRESS')=='Complete address stays visible'
+ driver=page.locator('.task-details [data-field="driverId"]').bounding_box()
+ job=page.locator('.task-details [data-field="JOBTYPE"]').bounding_box()
+ assert abs(driver['y']+driver['height']/2-job['y']-job['height']/2)<1 and job['x']>driver['x'],'Two field pairs share a desktop row'
+ toggle.uncheck()
+ assert page.evaluate("JSON.stringify([...document.querySelectorAll('.task-details [data-field]')].map(e=>({field:e.dataset.field,value:e.value,disabled:e.disabled})))")==__import__('json').dumps(preserved,separators=(',',':'))
+ toggle.check()
  helpers=(root/'admin-finished-drivers.js').read_text(encoding='utf-8').replace('export function','function')+'\n'+(root/'admin-driver-photos.js').read_text(encoding='utf-8').replace('export function','function')
  full=(root/'admin.html').read_text(encoding='utf-8')
  functions=full[full.index('function selectedFinishedDrivers()'):full.index('window.refreshDashboard = function')]

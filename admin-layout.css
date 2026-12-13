@@ -166,3 +166,20 @@ html[data-admin-layout="new"][data-admin-theme="dark"] .layout-view-task { color
 .completion-day-indicator[data-completion-tone="within-three"] { background:#dcf4df;color:#205c34;border-color:#a8d9b3; }
 .completion-day-indicator[data-completion-tone="four-days"] { background:#fff0bd;color:#71500b;border-color:#dfbf59; }
 .completion-day-indicator[data-completion-tone="late"] { background:#b63742;color:#fff;border-color:#b63742; }
+
+/* Compact task cards: keep the existing fields and editor, reduce unused space. */
+html[data-admin-layout="new"] .layout-task-summary { gap:10px;padding:10px 12px; }
+html[data-admin-layout="new"] .layout-task-customer,html[data-admin-layout="new"] .layout-task-cell { gap:3px; }
+html[data-admin-layout="new"] .layout-task-customer .completion-day-indicator { align-self:flex-start;width:fit-content;max-width:100%;margin-top:1px;padding:2px 6px; }
+html[data-admin-layout="new"] .task-details { padding:12px; }
+html[data-admin-layout="new"] .task-details .task-form { gap:6px 10px;align-items:center; }
+html[data-admin-layout="new"] .task-details .task-form :is(input,select,textarea) { min-width:0;margin:0;padding:4px 7px; }
+html[data-admin-layout="new"] .task-details .task-form textarea { min-height:48px; }
+html[data-admin-layout="new"] .task-details .task-form :is(.full,.form-actions) { grid-column:1 / -1; }
+@media(min-width:761px) {
+ html[data-admin-layout="new"] .task-details .task-form { grid-template-columns:minmax(100px,145px) minmax(0,1fr); }
+ html[data-admin-layout="new"] .layout-view-task { padding:6px 8px; }
+}
+@media(min-width:1280px) {
+ html[data-admin-layout="new"] .task-details>.task-form:not(.full) { grid-template-columns:minmax(95px,135px) minmax(0,1fr) minmax(95px,135px) minmax(0,1fr);column-gap:12px; }
+}
