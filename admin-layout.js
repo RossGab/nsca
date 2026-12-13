@@ -274,7 +274,11 @@
     const completed = String(task.status || '').toUpperCase() === 'COMPLETED';
     const download = !completed && String(task.workStatus || '').toLowerCase() === 'fordownload';
     status.className = `layout-status ${completed ? 'complete' : download ? 'download' : 'pending'}`;
-    status.textContent = completed ? 'Completed' : download ? 'For download' : 'Pending'; summary.appendChild(status);
+    status.textContent = completed ? 'Completed' : download ? 'For download' : 'Pending';
+    const statusCell=document.createElement('div');statusCell.className='layout-task-status';statusCell.appendChild(status);
+    const completionDay=customer.querySelector('.completion-day-indicator');
+    if(completionDay)statusCell.appendChild(completionDay);
+    summary.appendChild(statusCell);
     const button = document.createElement('button'); button.type = 'button'; button.className = 'layout-view-task'; button.textContent = 'View details'; button.setAttribute('aria-expanded','false');
     button.addEventListener('click', () => {
       open();

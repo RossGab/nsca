@@ -94,9 +94,9 @@ with sync_playwright() as p:
  day_indicator=page.evaluate("""() => {
   const task={status:'COMPLETED',assignedDate:'2026-12-10',completedAt:'2026-12-10T16:05:00Z'};
   const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{},{showRating:false});
-  return {text:card.querySelector('.completion-day-indicator').textContent,rating:!!card.querySelector('.layout-completion-rating'),corrected:AdminLayout.completionDayLabel({...task,correctedCompletedAt:'2026-12-12T00:00:00+08:00'}),missing:AdminLayout.completionDayLabel({...task,assignedDate:''})};
+  return {text:card.querySelector('.completion-day-indicator').textContent,underStatus:!!card.querySelector('.layout-task-status .completion-day-indicator'),rating:!!card.querySelector('.layout-completion-rating'),corrected:AdminLayout.completionDayLabel({...task,correctedCompletedAt:'2026-12-12T00:00:00+08:00'}),missing:AdminLayout.completionDayLabel({...task,assignedDate:''})};
  }""")
- assert day_indicator=={'text':'Completed after 1 day','rating':False,'corrected':'Completed after 2 days','missing':'Completion time unavailable'}
+ assert day_indicator=={'text':'Completed after 1 day','underStatus':True,'rating':False,'corrected':'Completed after 2 days','missing':'Completion time unavailable'}
  tones=page.evaluate("""() => [0,1,3,4,5,8].map(elapsed=>{
   const task={status:'COMPLETED',assignedDate:'2026-12-01',completedAt:'2026-12-'+String(elapsed+1).padStart(2,'0')+'T12:00:00+08:00'};
   const card=document.createElement('div');AdminLayout.addTaskSummary(card,task,()=>{},{showRating:false});document.body.append(card);
