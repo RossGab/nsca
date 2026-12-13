@@ -1,5 +1,5 @@
 // Short driver-facing labels; detailed health evaluation stays in health-status.mjs.
-export function healthRows({result,device,deviceFailed,stats,storageFailed,pending,delivery,errors}) {
+export function healthRows({result,device,deviceFailed,stats,storageFailed,pending,delivery,errors,recovery}) {
   const rows=[];
   const add=(name,state,text,action='')=>rows.push({name,state,text,action});
   if(deviceFailed || !device) add('Camera','unknown','Not checked');
@@ -42,6 +42,10 @@ export function healthRows({result,device,deviceFailed,stats,storageFailed,pendi
     else if(last?.success===false) add(name,'failed','Last attempt failed',key==='gallery' ? 'Choose the photo again.' : 'Try saving again. If it fails, tell your admin.');
     else add(name,last?.success===true ? 'good' : 'unknown',last?.success===true ? 'Last attempt worked' : 'Not used yet');
   }
+  if(recovery?.failed) add('Photo recovery','failed','Could not check','Export diagnostics and tell your admin.');
+  else if(recovery?.remaining>0) add('Photo recovery','attention',recovery.remaining+' kept aside','The photo files are kept. Export diagnostics for your admin.');
+  else if(recovery?.checking) add('Photo recovery','unknown','Checking');
+  else if(recovery) add('Photo recovery','good','Nothing waiting');
   add('App errors',errors.length ? 'attention' : 'good',errors.length ? 'Recent error' : 'None recently',errors.length ? 'Check your saved work. Tell your admin if it continues.' : '');
   return rows;
 }

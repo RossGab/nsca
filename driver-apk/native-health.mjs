@@ -43,11 +43,11 @@ if(mount) {
   function render() {
     const delivery=document.getElementById('deliveryReadinessBanner')?.dataset.state||'unknown';
     const errors=recentAppErrors([...(window.DriverStorageDiagnostics?.events()||[]),...runtimeErrors]);
-    const input={stats,storageFailed,device,deviceFailed,pending,delivery,errors,gps:window.DriverGpsHealth};
+    const input={stats,storageFailed,device,deviceFailed,pending,delivery,errors,gps:window.DriverGpsHealth,recovery:window.DriverPhotoRecovery||{checking:true}};
     const result=evaluateHealth(input);
     const rows=healthRows({...input,result});
     window.DriverAppHealthSnapshot={checkedAt:lastCheck||null,checks:rows,storageError,deviceError};
-    const hasFailure=rows.some(row=>row.state==='failed');
+    const hasFailure=rows.some(row=>row.state==='failed') || input.recovery.remaining>0;
     exportButton.hidden=!hasFailure;exportButton.style.display=hasFailure?'block':'none';exportHelp.hidden=!hasFailure;
     const state=rows.some(row=>row.state==='failed') ? 'failed' : rows.some(row=>row.state==='attention') ? 'attention' : result.unknown.length ? 'unknown' : 'good';
     mount.querySelector('[data-label]').textContent='App health: '+(state==='unknown' ? 'Checks incomplete' : labels[state]);
@@ -89,6 +89,7 @@ if(mount) {
   }
   function remember(event) {runtimeErrors.push({at:Date.now(),event});if(runtimeErrors.length>10)runtimeErrors.shift();render();}
   window.addEventListener('driver-gps-health',render);
+  window.addEventListener('driver-photo-recovery',render);
   window.addEventListener('error',()=>remember('runtime_error'));
   window.addEventListener('unhandledrejection',()=>remember('runtime_error'));
   button.onclick=()=>{panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)sample(true);};

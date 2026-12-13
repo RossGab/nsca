@@ -25,6 +25,13 @@ with sync_playwright() as p:
  page.evaluate('failStorage=false');page.locator('#appHealthButton').click();page.locator('#appHealthButton').click()
  page.wait_for_function("DriverAppHealthSnapshot.storageError===null")
  assert button.is_hidden(),'Export shortcut should disappear once no check is failed'
+ page.evaluate("window.DriverPhotoRecovery={remaining:1,failed:false};dispatchEvent(new Event('driver-photo-recovery'))")
+ assert button.is_visible()
+ assert 'Needs attention' in page.locator('[data-label]').inner_text()
+ assert '1 kept aside' in page.locator('#appHealthPanel').inner_text()
+ page.evaluate("window.DriverPhotoRecovery={remaining:0,failed:false};dispatchEvent(new Event('driver-photo-recovery'))")
+ assert button.is_hidden()
+
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  assert not errors,errors
  browser.close()

@@ -54,9 +54,11 @@ export function accessHealth(location,access,gps={},now=Date.now()) {
   }
   return {issues,unknown,info};
 }
-export function evaluateHealth({stats,storageFailed=false,device,deviceFailed=false,pending=0,delivery='unknown',errors=[],gps,now}) {
+export function evaluateHealth({stats,storageFailed=false,device,deviceFailed=false,pending=0,delivery='unknown',errors=[],gps,now,recovery}) {
   const camera=cameraHealth(device?.cameraEvents),issues=[];
   const add=(label,text,color='#dc2626')=>issues.push({label,text,color});
+  if(recovery?.failed) add('Photo recovery needs attention','Could not check retained camera photos. Export diagnostics.');
+  else if(recovery?.remaining>0) add('Photo recovery needs attention','A camera photo is kept aside and needs review. Export diagnostics.','#ca8a04');
   if(storageFailed) add('Saved data needs attention','Could not verify saved tasks or photos. Keep the app installed and try checking again.');
   if(camera.problems.length) add('Camera needs attention',camera.problems.join(' '));
   const access=accessHealth(device?.location,device?.access,gps,now);
@@ -68,6 +70,7 @@ export function evaluateHealth({stats,storageFailed=false,device,deviceFailed=fa
   if(String(device?.cameraPermission).toLowerCase()==='denied') add('Camera permission needed','Allow camera access in Android settings to take photos.','#ca8a04');
   if(pending) add('Tasks waiting to sync','Your completed work is saved on this device. Sync when you can.','#ca8a04');
   const unknown=[...access.unknown];
+  if(recovery?.checking)unknown.push("Photo recovery has not finished checking.");
   if(!stats && !storageFailed) unknown.push('Saved data has not been checked yet.');
   if(deviceFailed || !device) unknown.push('Camera and phone memory checks are unavailable.');
   else if(!camera.tested) unknown.push(camera.opened ? 'Camera opened; taking a photo has not been verified yet.' : 'Camera has not been tested by taking a photo yet.');

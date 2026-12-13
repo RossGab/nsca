@@ -1,4 +1,5 @@
-# APK 1.0.429
+# APK 1.0.430
 
-- Export diagnostics directly from App health when a check fails.
-- Diagnostic reports include the failed health checks to help your admin investigate.
+- Dismiss a retained-photo notice with Okay without deleting the photo.
+- App health now shows photos waiting for recovery and offers Export diagnostics.
+- Stop repeating the same recovery attempt while its task and saved photo are unchanged.

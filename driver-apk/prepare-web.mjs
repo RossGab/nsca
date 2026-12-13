@@ -121,15 +121,29 @@ source = source.replace('    const previous = PHOTO_BUFFER[taskKey]?.[photoIndex
 source = source.replace('    await restoreCapturedPhotoDetails();\n    reportInterruptedCapture();', '    const handledNativeCapture = await recoverInterruptedNativeCapture(true);\n    await restoreCapturedPhotoDetails();\n    if (!handledNativeCapture) reportInterruptedCapture();');
 source = source.replace('  await loadTasks();\n})();', '  await loadTasks();\n  void recoverInterruptedNativeCapture();\n})();');
 if (!source.includes('await recoverInterruptedNativeCapture(true)')) throw new Error('Camera startup recovery integration point missing');
+source = 'import { createRecoveryNotice } from ' + JSON.stringify(path.join(base,'recovery-notice.mjs').replaceAll('\\','/')) + ';\n' + source;
 source = 'import { createCaptureRecovery } from ' + JSON.stringify(path.join(base,'capture-recovery.mjs').replaceAll('\\','/')) + ';\n' + source;
 source += `
-var cameraRecoveryController;
+var cameraRecoveryController,retainedPhotoNotice;
+function retainedPhotoNotices() {
+  return retainedPhotoNotice ||= createRecoveryNotice({preferences:driverPreferences,owner:()=>DRIVER_ID,
+    clearWarning:()=>setStorageWarning('cameraRecovery',''),exportDiagnostics:()=>exportDriverDiagnostics()});
+}
 async function recoverInterruptedNativeCapture(startup = false) {
   cameraRecoveryController ||= createCaptureRecovery({
     camera:nativeCameraRecovery, driverId:()=>DRIVER_ID,
     isBusy:()=>PHOTO_CAPTURE_STARTING || PHOTO_CAPTURE_BUSY || CURRENT_TASK || SYNC_RUNNING || EXPORT_RUNNING || IS_DOWNLOADING || LOAD_IN_PROGRESS || Object.values(submitLock).some(Boolean),
     onRecovered:async()=>{await restoreCapturedPhotoDetails();applyFiltersOnly();},
     onUnconfirmed:row=>offerNativePhotoReview(row),
+    onBlocked:(row,result)=>retainedPhotoNotices().show(row,result),
+    retryToken:async row=>{
+      const [task,photo]=await Promise.all([getTaskFromIndexedDB(row.taskKey),driverNative.request({operation:'get',store:'photos',id:row.taskKey+'_'+row.photoIndex})]);
+      return JSON.stringify([task?.status,task?.driverId,task?.finalized,task?.exported,task?.deleted,task?.updatedAt,photo.row?.sha256,row.gps,row.phase]);
+    },
+    onState:state=>{
+      window.DriverPhotoRecovery=state;window.dispatchEvent(new Event('driver-photo-recovery'));
+      if(!state.failed && state.remaining===0)retainedPhotoNotices().clear();
+    },
     notify:message=>setStorageWarning('cameraRecovery',message),
     record:(event,details)=>{storageDiagnostic.record(event,details);storageDiagnostic.flush();if(event==='camera_recovery_complete' && details.remaining===0)setStorageWarning('cameraRecovery','');}
   });

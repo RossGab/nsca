@@ -11,6 +11,13 @@ resolve=true;const first=recovery.run();const duplicate=recovery.run();assert.eq
 rows=[{captureId:'pending',driverId:'driver',phase:'capturing',fileBytes:42}];await recovery.run();assert.equal(calls,3);assert.equal(reviewed,1);
 rows=[{captureId:'conflict',driverId:'driver',phase:'confirmed'}];camera.recoverCapture=async()=>({status:'kept'});await recovery.run();await recovery.run();assert.equal(notices,1);
 camera.pendingCaptures=async()=>{throw Error('storage unavailable')};await recovery.run();assert.equal(notices,2);
+let token='old',blockedCalls=0,blockedNotices=0,lastState;
+const blockedRecovery=createCaptureRecovery({camera:{pendingCaptures:async()=>({captures:[{captureId:'kept',driverId:'driver',phase:'confirmed',gps:null}]}),recoverCapture:async()=>{blockedCalls++;return{status:'kept',reason:'Recovery kept aside: this task can no longer be edited by this driver'};}},driverId:()=> 'driver',isBusy:()=>false,retryToken:async()=>token,onBlocked:()=>blockedNotices++,onState:state=>lastState=state,notify:()=>{throw Error('Use the actionable retained-photo notice');},onRecovered:async()=>{}});
+await blockedRecovery.run();await blockedRecovery.run();assert.equal(blockedCalls,1);assert.equal(blockedNotices,2);assert.equal(lastState.remaining,1);
+token='changed';await blockedRecovery.run();assert.equal(blockedCalls,2,'Retry after task or photo changes');
+let transientCalls=0;
+const transient=createCaptureRecovery({camera:{pendingCaptures:async()=>({captures:[{captureId:'temporary',driverId:'driver',phase:'confirmed',gps:{}}]}),recoverCapture:async()=>{transientCalls++;return{status:'kept',reason:'Temporary storage failure'};}},driverId:()=> 'driver',isBusy:()=>false,retryToken:async()=> 'same',notify:()=>{},onRecovered:async()=>{}});
+await transient.run();await transient.run();assert.equal(transientCalls,2,'Temporary failures must remain retryable');
 console.log('PASS: restart recovery serializes work, separates drivers, retains failed inputs, avoids duplicate notices, and requires review for unconfirmed photos.');
 
 // Diagnostics export is local, contains no image payload, and is blocked while capturing.

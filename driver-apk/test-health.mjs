@@ -44,3 +44,7 @@ assert.ok(accessHealth(location,{privateFolders:{}},fix,1000010).unknown.length)
 assert.equal(accessHealth(location,{...files,external:{gallery:{success:false,at:1000}}},fix,1000010).issues[0].label,'File access needs attention');
 assert.equal(accessHealth(location,{...files,external:{gallery:{success:true,at:2000}}},fix,1000010).issues.length,0);
 console.log('PASS: GPS permission, location switch, stale/no/weak fixes, approximate-only location, private-folder failures and selected-file outcomes.');
+
+assert.equal(evaluateHealth({...healthy,recovery:{remaining:1,failed:false}}).label,'Photo recovery needs attention');
+assert.equal(evaluateHealth({...healthy,recovery:{remaining:0,failed:false}}).label,evaluateHealth(healthy).label);
+assert.equal(evaluateHealth({...healthy,recovery:{failed:true}}).label,'Photo recovery needs attention');
