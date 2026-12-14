@@ -1,5 +1,4 @@
-# APK 1.0.431
+# APK 1.0.432
 
-- Remove leftover recovery photos after the task has successfully synced and been removed from the phone.
-- Clear the old recovery notice and health warning once verified cleanup finishes.
-- Keep photos when successful sync cannot be confirmed.
+- Turn the camera light on or off while taking a task photo on supported phones.
+- The light turns off when you review a photo, leave the camera, or switch apps.

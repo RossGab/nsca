@@ -34,7 +34,8 @@ public final class DriverCameraActivity extends AppCompatActivity {
     private PreviewView preview;
     private ImageView review;
     private TextView status;
-    private Button shutter, use, retake, cancel;
+    private Button shutter, use, retake, cancel, light;
+    private CameraLightController cameraLight;
     private Bitmap reviewBitmap;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private boolean busy, destroyed, cancelRequested;
@@ -73,6 +74,10 @@ public final class DriverCameraActivity extends AppCompatActivity {
         });
         status=new TextView(this); status.setTextColor(Color.WHITE); status.setTextSize(18);
         root.addView(status);
+        light=new Button(this);light.setText("Light off");light.setContentDescription("Camera light off");
+        light.setVisibility(View.GONE);light.setMinHeight(CameraCaptureControls.dp(this,44));
+        LinearLayout.LayoutParams lightLayout=new LinearLayout.LayoutParams(-2,-2);lightLayout.gravity=Gravity.END;
+        root.addView(light,lightLayout);light.setOnClickListener(view->{if(!busy&&cameraLight!=null)cameraLight.toggle();});
         FrameLayout frame=new FrameLayout(this);
         root.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
         preview=new PreviewView(this); preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
@@ -108,8 +113,26 @@ public final class DriverCameraActivity extends AppCompatActivity {
                 try {
                     provider=future.get();
                     CameraSelector lens=CameraSelector.DEFAULT_BACK_CAMERA;
-                    capture=CameraStartup.bind(provider,this,lens,preview,
+                    CameraStartup.Session session=CameraStartup.bindSession(provider,this,lens,preview,
                         (attempt,error)->recordCameraError("in_app_camera_configuration_failed",attempt,error));
+                    capture=session.photo;
+                    cameraLight=new CameraLightController(new CameraLightController.Backend() {
+                        @Override public boolean available(){return session.camera.getCameraInfo().hasFlashUnit();}
+                        @Override public ListenableFuture<Void> enable(boolean enabled){return session.camera.getCameraControl().enableTorch(enabled);}
+                    },ContextCompat.getMainExecutor(this),(available,on,changing)->{
+                        light.setVisibility(available?View.VISIBLE:View.GONE);light.setEnabled(available&&!busy&&!changing);
+                        light.setText(on?"Light on":"Light off");light.setContentDescription(on?"Camera light on":"Camera light off");
+                        if(capture!=null&&!busy)shutter.setEnabled(!changing);
+                        if(changing) {
+                            CameraLightController request=cameraLight;
+                            light.postDelayed(()->{
+                                if(cameraLight==request && request!=null && request.changing()) {
+                                    request.off();
+                                    Toast.makeText(this,"Camera light unavailable. You can still take a photo.",Toast.LENGTH_SHORT).show();
+                                }
+                            },5000);
+                        }
+                    },()->Toast.makeText(this,"Camera light unavailable. You can still take a photo.",Toast.LENGTH_SHORT).show());
                     shutter.setEnabled(true); status.setText("Photo "+pending.optInt("photoIndex")+" - Hold steady");
                     new PendingCameraCapture(this).record("in_app_camera_ready",captureId);
                 } catch(Exception error) { cameraFailed(error); }
@@ -122,9 +145,9 @@ public final class DriverCameraActivity extends AppCompatActivity {
         recordCameraError("in_app_camera_open_failed","startup",error);
     }
     private void takePhoto() {
-        if(busy) return;
+        if(busy || cameraLight!=null&&cameraLight.changing()) return;
         if(capture==null) { startCamera(); return; }
-        busy=true; shutter.setEnabled(false); cancel.setEnabled(false); status.setText("Saving photo…");
+        busy=true; shutter.setEnabled(false); cancel.setEnabled(false); light.setEnabled(false); status.setText("Saving photo…");
         capture.setTargetRotation(preview.getDisplay().getRotation());
         capture.takePicture(new ImageCapture.OutputFileOptions.Builder(input).build(),ContextCompat.getMainExecutor(this),
             new ImageCapture.OnImageSavedCallback() {
@@ -140,7 +163,7 @@ public final class DriverCameraActivity extends AppCompatActivity {
                     busy=false;
                     if(destroyed) return;
                     if(cancelRequested) { cancelCapture(); return; }
-                    cancel.setEnabled(true); shutter.setEnabled(true);
+                    cancel.setEnabled(true); shutter.setEnabled(true);light.setEnabled(cameraLight!=null);
                     status.setText("Photo could not be taken. Please try again.");
                     recordCameraError("in_app_photo_capture_failed","capture",error);
                 }
@@ -201,7 +224,15 @@ public final class DriverCameraActivity extends AppCompatActivity {
         // Distinguish failure from an explicit cancellation; plugin leaves recovery data intact.
         setResult(Activity.RESULT_FIRST_USER); finish();
     }
-    private void stopCamera() { if(provider!=null) provider.unbindAll(); capture=null; }
+    private void stopCamera() {
+        capture=null;if(cameraLight!=null){cameraLight.close();cameraLight=null;}
+        if(light!=null)light.setVisibility(View.GONE);
+        if(provider!=null)provider.unbindAll();
+    }
+    @Override protected void onStop() {
+        if(cameraLight!=null)cameraLight.off();
+        super.onStop();
+    }
     private void releaseReview() {
         if(review!=null) review.setImageDrawable(null);
         if(reviewBitmap!=null) { reviewBitmap.recycle(); reviewBitmap=null; }

@@ -6,18 +6,41 @@ window.captureDriverPhoto = function () {
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Take task photo');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#111;color:#fff;display:flex;flex-direction:column;padding:16px;gap:12px;box-sizing:border-box';
-    overlay.innerHTML = '<p role="status">Starting camera...</p><video autoplay muted playsinline style="width:100%;flex:1;min-height:0;object-fit:contain"></video><div data-review hidden style="flex:1;min-height:0"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><button type="button" data-shutter disabled>Take photo</button><button type="button" data-cancel>Cancel</button><button type="button" data-native hidden>Open phone camera</button></div>';
+    overlay.innerHTML = '<p role="status">Starting camera...</p><video autoplay muted playsinline style="width:100%;flex:1;min-height:0;object-fit:contain"></video><div data-review hidden style="flex:1;min-height:0"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><button type="button" data-shutter disabled>Take photo</button><button type="button" data-light hidden aria-pressed="false">Light off</button><button type="button" data-cancel>Cancel</button><button type="button" data-native hidden>Open phone camera</button></div>';
     const video = overlay.querySelector('video'), status = overlay.querySelector('p');
     const review = overlay.querySelector('[data-review]');
     const shutter = overlay.querySelector('[data-shutter]');
     const native = overlay.querySelector('[data-native]');
+    const light = overlay.querySelector('[data-light]');
     const previousFocus = document.activeElement;
-    let stream, done = false, timer, reviewFile, reviewURL;
+    let stream, done = false, timer, reviewFile, reviewURL, lightOn=false, lightBusy=false;
     function stop() {
+      const track=stream?.getVideoTracks()[0];
+      if(track && (lightOn||lightBusy||!light.hidden)) {
+        try {Promise.resolve(track.applyConstraints({advanced:[{torch:false}]})).catch(()=>{});}catch(_) {}
+      }
+      lightOn=false;light.hidden=true;light.setAttribute('aria-pressed','false');light.textContent='Light off';
       if (stream) stream.getTracks().forEach(track => track.stop());
       stream = null;
       video.srcObject = null;
     }
+    light.onclick=async()=>{
+      if(done||lightBusy||shutter.disabled||!stream)return;
+      const track=stream.getVideoTracks()[0],target=!lightOn;
+      lightBusy=true;light.disabled=true;shutter.disabled=true;
+      let lightTimeout;
+      try {
+        await Promise.race([track.applyConstraints({advanced:[{torch:target}]}),new Promise((_,reject)=>{lightTimeout=setTimeout(()=>reject(new Error('Camera light timed out')),5000);})]);
+        if(done||stream?.getVideoTracks()[0]!==track)return;
+        lightOn=target;light.textContent=target?'Light on':'Light off';light.setAttribute('aria-pressed',String(target));
+      } catch(_) {
+        if(!done)status.textContent='Camera light unavailable. You can still take a photo.';
+      } finally {
+        clearTimeout(lightTimeout);
+        lightBusy=false;
+        if(!done&&stream?.getVideoTracks()[0]===track){light.disabled=false;shutter.disabled=false;}
+      }
+    };
     function clearReview(releasePixels = true) {
       if (reviewURL) URL.revokeObjectURL(reviewURL);
       reviewURL = null;
@@ -81,6 +104,8 @@ window.captureDriverPhoto = function () {
         clearTimeout(timer);
         status.textContent = 'Hold steady and check the focus, then tap Take photo.';
         shutter.disabled = false;
+        try {light.hidden=track.getCapabilities?.().torch!==true;}catch(_){light.hidden=true;}
+        light.disabled=false;
       } catch (_) { unavailable(); }
     }
     shutter.onclick = async () => {

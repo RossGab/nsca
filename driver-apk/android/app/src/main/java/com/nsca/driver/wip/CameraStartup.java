@@ -38,6 +38,14 @@ final class CameraStartup {
     }
     static ImageCapture bind(ProcessCameraProvider provider,LifecycleOwner owner,CameraSelector lens,
                              PreviewView surface,Failure failure) throws Exception {
+        return bindSession(provider,owner,lens,surface,failure).photo;
+    }
+    static final class Session {
+        final ImageCapture photo;final Camera camera;
+        Session(ImageCapture photo,Camera camera){this.photo=photo;this.camera=camera;}
+    }
+    static Session bindSession(ProcessCameraProvider provider,LifecycleOwner owner,CameraSelector lens,
+                               PreviewView surface,Failure failure) throws Exception {
         return tryConfigurations(index-> {
             provider.unbindAll();
             boolean wide=index==2;
@@ -49,8 +57,8 @@ final class CameraStartup {
             live.setSurfaceProvider(surface.getSurfaceProvider());
             ImageCapture photo=new ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setResolutionSelector(resolution(photoWidth,photoHeight,wide)).setJpegQuality(90).build();
-            provider.bindToLifecycle(owner,lens,live,photo);
-            return photo;
+            Camera camera=provider.bindToLifecycle(owner,lens,live,photo);
+            return new Session(photo,camera);
         },failure);
     }
     static JSONObject errorDetails(String attempt,Throwable error) {
