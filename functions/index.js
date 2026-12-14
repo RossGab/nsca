@@ -1285,9 +1285,20 @@ exports.prepareAdminAssignedTasks = onRequest({
   }
 });
 
-function csvReportValue(value) {
+const csvPhilippineDateFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone:"Asia/Manila",year:"numeric",month:"2-digit",day:"2-digit",
+  hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"
+});
+function csvReportValue(value, field = "") {
   const normalized = cellValue(value);
-  let text = normalized instanceof Date ? normalized.toISOString() : String(normalized ?? "");
+  const date = normalized instanceof Date ? normalized
+    : typeof field === "string" && /At$/i.test(field) && typeof normalized === "string" && /^\d{4}-\d{2}-\d{2}T/.test(normalized)
+      ? new Date(normalized) : null;
+  let text = String(normalized ?? "");
+  if(date && Number.isFinite(date.getTime())) {
+    const parts=Object.fromEntries(csvPhilippineDateFormat.formatToParts(date).map(part=>[part.type,part.value]));
+    text=`${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+  }
   if (/^[=+\-@]/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 }
@@ -1380,7 +1391,7 @@ exports.generateTaskCsvReport = onRequest({
     for await (const line of lines) {
       if (!line) continue;
       const row = JSON.parse(line);
-      const csvLine = `${headers.map(header => csvReportValue(row[header])).join(",")}\r\n`;
+      const csvLine = `${headers.map(header => csvReportValue(row[header],header)).join(",")}\r\n`;
       if (!res.write(csvLine)) await once(res, "drain");
     }
     res.end();
