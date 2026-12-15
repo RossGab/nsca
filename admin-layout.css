@@ -77,7 +77,7 @@ html[data-admin-layout="new"] .actions { padding:8px 10px; border:1px solid var(
 html[data-admin-layout="new"] .actions > button { display:none; }
 html[data-admin-layout="new"] .actions > .layout-workspace-action { display:block; flex:0 1 auto; min-width:0; padding:10px 16px; font-size:13px; min-height:40px; }
 html[data-admin-layout="new"] .actions > :is(.openBtn,.doneBtn) { display:none; }
-html[data-admin-layout="new"] #dataSourceStatusBtn { display:block; flex:0 1 auto; min-width:0; padding:10px 16px; margin-left:auto; background:#1769c2; max-width:55%; font-size:12px; }
+html[data-admin-layout="new"] #dataSourceStatusBtn { display:inline-flex; flex:0 1 auto; min-width:0; padding:10px 16px; margin-left:auto; background:#1769c2; max-width:55%; font-size:12px; }
 html[data-admin-layout="new"] :is(#baFilters,#taskSearchPanel,#adminBAScopePanel) { border:1px solid var(--nsca-border); padding:10px 12px!important; box-shadow:none!important; }
 .layout-filter-toggle { width:100%; text-align:left; }
 html[data-admin-layout="new"] .layout-filter-toggle { background:transparent; color:var(--nsca-text); padding:4px; border:0; font-size:12px; }
