@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v68-camera-light";
+const CACHE_VERSION = "v69-export-50mb";
 const CACHE_NAME = `field-task-app-${CACHE_VERSION}`;
 
 const BASE_PATH = "/nsca/";

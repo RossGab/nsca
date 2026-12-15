@@ -84,9 +84,8 @@ if (!source.includes('const driverPreferences=driverNative.preferences;')) throw
 source = source.replace('const driverPreferences=driverNative.preferences;', 'const driverPreferences=driverNative.preferences;\ninstallDriverFontScale(driverPreferences);');
 source = applyPhotoRules(source,path.join(base,'photo-rules.mjs').replaceAll('\\','/'));
 // Bound export memory: JSON/Base64 and bridge copies multiply the file size.
-if (!source.includes('const MAX_TASKS_PER_PART = 100;') || !source.includes('const MAX_ESTIMATED_BYTES_PER_PART = 100 * 1024 * 1024;')) throw new Error('Export limits integration point missing');
+if (!source.includes('const MAX_TASKS_PER_PART = 100;') || !source.includes('const MAX_ESTIMATED_BYTES_PER_PART = 50 * 1024 * 1024;')) throw new Error('Export limits integration point missing');
 source = source.replace('const MAX_TASKS_PER_PART = 100;', 'const MAX_TASKS_PER_PART = Number.MAX_SAFE_INTEGER;');
-source = source.replace('const MAX_ESTIMATED_BYTES_PER_PART = 100 * 1024 * 1024;', 'const MAX_ESTIMATED_BYTES_PER_PART = 20 * 1024 * 1024;');
 source = nativeExportSource(source);
 if (!source.includes('await saveToGallery(blob, filename);')) throw new Error('Recovery backup integration point missing');
 source = source.replace('await saveToGallery(blob, filename);', 'await saveNativeFile(blob, filename, true);');
