@@ -506,7 +506,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.102</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.103</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -3845,13 +3845,15 @@ function renderDriverTaskSummary(tasks) {
 }
 
 function driverSummaryViewSwitcher() {
-  return `
-    <div class="driver-summary-switcher">
-      <button type="button" class="${DRIVER_SUMMARY_VIEW === "list" ? "active" : ""}" onclick="setDriverSummaryView('list')">📋 List</button>
-      <button type="button" class="${DRIVER_SUMMARY_VIEW === "graphs" ? "active" : ""}" onclick="setDriverSummaryView('graphs')">📊 Graphs</button>
-      <button type="button" class="${DRIVER_SUMMARY_VIEW === "heatmap" ? "active" : ""}" onclick="setDriverSummaryView('heatmap')">🟩 Heatmap</button>
-      <button type="button" class="${DRIVER_SUMMARY_VIEW === "appUsage" ? "active" : ""}" onclick="setDriverSummaryView('appUsage')">App Usage</button>
-    </div>`;
+  const views = [
+    ['list', 'List', '<path d="M8 6h12M8 12h12M8 18h12M3 6h.01M3 12h.01M3 18h.01"/>'],
+    ['graphs', 'Graphs', '<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/>'],
+    ['heatmap', 'Heatmap', '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/>'],
+    ['appUsage', 'App Usage', '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>']
+  ];
+  return `<div class="driver-summary-switcher" role="group" aria-label="Driver summary view">${views.map(([key,label,icon]) =>
+    `<button type="button" class="${DRIVER_SUMMARY_VIEW === key ? 'active' : ''}" aria-pressed="${DRIVER_SUMMARY_VIEW === key}" onclick="setDriverSummaryView('${key}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span>${label}</span></button>`
+  ).join('')}</div>`;
 }
 
 function sortAppUsageRows(rows) {
