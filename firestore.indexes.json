@@ -87,6 +87,20 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "TASK",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "workStatus",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "availableOn",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

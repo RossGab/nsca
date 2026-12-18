@@ -200,7 +200,7 @@ select, input[type="date"] {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.16</span></h1>
+      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.17</span></h1>
     </div>
   </div>
   <div class="app-header-actions">
@@ -224,6 +224,9 @@ select, input[type="date"] {
     <!-- LEFT SIDE -->
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <input type="file" id="csvFile" accept=".csv">
+      <label for="taskAvailableDate">Available to drivers on</label>
+      <input type="date" id="taskAvailableDate" required>
+      <small>Philippine time. Future tasks become available automatically.</small>
 
       <button class="upload-csv-button" onclick="uploadCSV(this)">
         Upload CSV
@@ -705,7 +708,7 @@ function isManageTaskActive(task) {
   const workStatus = normalize(task.workStatus);
   if (status === "completed" || workStatus === "completed") return false;
   const state = workStatus || status;
-  return state === "pending" || state === "fordownload";
+  return state === "pending" || state === "fordownload" || state === "scheduled";
 }
 
 // Index only the arriving batch; existing task search strings and indexes are retained.
@@ -1654,7 +1657,7 @@ async function bulkTransfer(ids) {
           agentId: newDriver,
           driverId: newDriver,
           agentName: newDriverName,
-          workStatus: "fordownload",
+          workStatus: task?.workStatus === "scheduled" ? "scheduled" : "fordownload",
           lastTransferredFromAgentId: task?.agentId || "",
           lastTransferredFromAgentName: task?.agentName || "",
           transferredAt: serverTimestamp(),
@@ -1675,7 +1678,7 @@ async function bulkTransfer(ids) {
         TASK_MAP[id].agentId = newDriver;
         TASK_MAP[id].agentName = newDriverName;
         TASK_MAP[id].driverId = newDriver;
-        TASK_MAP[id].workStatus = "fordownload";
+        TASK_MAP[id].workStatus = TASK_MAP[id].workStatus === "scheduled" ? "scheduled" : "fordownload";
         TASK_MAP[id].lastTransferredFromAgentId = oldDriver;
         TASK_MAP[id].lastTransferredFromAgentName = oldDriverName;
         TASK_MAP[id].transferredAt = localUpdatedAt;
@@ -1685,7 +1688,7 @@ async function bulkTransfer(ids) {
           agentId: newDriver,
           agentName: newDriverName,
           driverId: newDriver,
-          workStatus: "fordownload",
+          workStatus: TASK_MAP[id].workStatus,
           lastTransferredFromAgentId: oldDriver,
           lastTransferredFromAgentName: oldDriverName,
           transferredAt: localUpdatedAt,
@@ -1849,7 +1852,16 @@ async function registerMissingUploadedBAs(rows) {
   return true;
 }
 
+const taskAvailableDate = document.getElementById("taskAvailableDate");
+const todayForUpload = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+taskAvailableDate.value = todayForUpload();
+
 window.uploadCSV = async function(btn){
+  const availabilityDate = taskAvailableDate.value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(availabilityDate) || !taskAvailableDate.checkValidity()) {
+    showNscaMessage("Please select a valid availability date.");
+    return;
+  }
   const file = csvFileInput.files[0];
 
   if (!file) {
@@ -1917,7 +1929,9 @@ window.uploadCSV = async function(btn){
           timeZone: "Asia/Manila"
         }).replace(" ", "T");
         
-        const assignedDate = now.slice(0, 10);
+        const assignedDate = availabilityDate;
+        // All uploads pass through the server clock, including same-day uploads.
+        const uploadWorkStatus = "scheduled";
         
         // ==========================================
         // FIRESTORE BULK WRITE
@@ -1989,7 +2003,9 @@ window.uploadCSV = async function(btn){
         
               assignedDate: assignedDate,
         
-              workStatus: "fordownload",
+              status: "PENDING",
+            workStatus: uploadWorkStatus,
+            availableOn: availabilityDate,
         
               rowIndex: index + 1,
         
@@ -2059,7 +2075,9 @@ window.uploadCSV = async function(btn){
         
             assignedDate: assignedDate,
         
-            workStatus: "fordownload",
+            status: "PENDING",
+            workStatus: uploadWorkStatus,
+            availableOn: availabilityDate,
         
             rowIndex: index + 1,
         
@@ -2071,8 +2089,8 @@ window.uploadCSV = async function(btn){
         });
         
         // 🔁 Ensure filters include upload date
-        filterDateFrom.value = now.slice(0, 10);
-        filterDateTo.value   = now.slice(0, 10);
+        filterDateFrom.value = availabilityDate;
+        filterDateTo.value   = availabilityDate;
 
         // ✅ Inject directly into UI state
         appendTasksToLocalState(newTasks);

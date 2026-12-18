@@ -1,6 +1,6 @@
 "use strict";
 const FIELDS = ["taskId", "accountNumber", "address", "agentId", "agentName", "driverId",
-  "assignedDate", "ba", "bg", "BG", "createdAt", "customerName", "deleted", "dmz", "jobType",
+  "assignedDate", "availableOn", "ba", "bg", "BG", "createdAt", "customerName", "deleted", "dmz", "jobType",
   "latitude", "longitude", "meterNumber", "mru", "sequence", "status", "workStatus", "updatedAt"];
 function isManageTaskActive(task) {
   if (!task || task.deleted === true) return false;
@@ -9,7 +9,7 @@ function isManageTaskActive(task) {
   const workStatus = normalize(task.workStatus);
   if (status === "completed" || workStatus === "completed") return false;
   const state = workStatus || status;
-  return state === "pending" || state === "fordownload";
+  return state === "pending" || state === "fordownload" || state === "scheduled";
 }
 function projectManageTask(task) {
   const result = {_key: String(task._key || task.taskId || "")};

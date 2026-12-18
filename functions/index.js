@@ -1634,3 +1634,13 @@ exports.readDriverCompletionPerformance = onRequest({
     res.status(authError ? 401 : 400).json({error:authError ? 'Your sign-in expired. Sign in again.' : error.message||'Unable to load summaries.'});
   }
 });
+
+// Server time controls availability; phone calendars cannot release future work.
+exports.releaseScheduledDriverTasks = onSchedule({
+  region: "asia-southeast1", schedule: "every 1 minutes", timeZone: "Asia/Manila",
+  timeoutSeconds: 540, memory: "256MiB", maxInstances: 1
+}, async () => {
+  const {releaseDueTasks} = require("./scheduled-task-release");
+  const released = await releaseDueTasks(getFirestore(REPORT_DATABASE_ID), () => admin.firestore.FieldValue.serverTimestamp());
+  console.log("Scheduled driver tasks released:", released);
+});
