@@ -1600,12 +1600,17 @@ exports.listCompletedViewerTasks = onRequest({
   }
 });
 
-// Named database, retry-safe ledger, and no task writes from the summary trigger.
+// Named database: release due held tasks and maintain the retry-safe completion ledger.
 exports.updateDriverCompletionSummary = onDocumentWritten({
   document:'TASK/{taskId}',database:REPORT_DATABASE_ID,region:'asia-southeast1',
   retry:true,maxInstances:10,concurrency:10,timeoutSeconds:120,memory:'256MiB'
 },async event=> {
   if(!event.data) return;
+  if (event.data.after.exists) {
+    const {releaseChangedTask} = require('./scheduled-task-release');
+    await releaseChangedTask(getFirestore(REPORT_DATABASE_ID), event.data.after,
+      () => admin.firestore.FieldValue.serverTimestamp());
+  }
   const before=completionSummaries.project(event.params.taskId,event.data.before.exists ? event.data.before.data() : null);
   const after=completionSummaries.project(event.params.taskId,event.data.after.exists ? event.data.after.data() : null);
   if(completionSummaries.same(before,after)) return;
@@ -1637,7 +1642,7 @@ exports.readDriverCompletionPerformance = onRequest({
 
 // Server time controls availability; phone calendars cannot release future work.
 exports.releaseScheduledDriverTasks = onSchedule({
-  region: "asia-southeast1", schedule: "every 1 minutes", timeZone: "Asia/Manila",
+  region: "asia-southeast1", schedule: "0 * * * *", timeZone: "Asia/Manila",
   timeoutSeconds: 540, memory: "256MiB", maxInstances: 1
 }, async () => {
   const {releaseDueTasks} = require("./scheduled-task-release");

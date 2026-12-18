@@ -30,4 +30,14 @@ async function releaseDueTasks(db, timestamp, now = new Date()) {
   }
   return released;
 }
-module.exports = {philippineDate, canRelease, releaseDueTasks};
+async function releaseChangedTask(db, snapshot, timestamp, now = new Date()) {
+  const today = philippineDate(now);
+  if (!canRelease(snapshot.data(), today)) return false;
+  return db.runTransaction(async transaction => {
+    const fresh = await transaction.get(snapshot.ref);
+    if (!fresh.exists || !canRelease(fresh.data(), today)) return false;
+    transaction.update(snapshot.ref, {workStatus:"fordownload",releasedAt:timestamp(),updatedAt:timestamp()});
+    return true;
+  });
+}
+module.exports = {philippineDate, canRelease, releaseDueTasks, releaseChangedTask};

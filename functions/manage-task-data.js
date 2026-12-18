@@ -1,6 +1,6 @@
 "use strict";
 const FIELDS = ["taskId", "accountNumber", "address", "agentId", "agentName", "driverId",
-  "assignedDate", "availableOn", "ba", "bg", "BG", "createdAt", "customerName", "deleted", "dmz", "jobType",
+  "assignedDate", "availableOn", "uploadBatch", "ba", "bg", "BG", "createdAt", "customerName", "deleted", "dmz", "jobType",
   "latitude", "longitude", "meterNumber", "mru", "sequence", "status", "workStatus", "updatedAt"];
 function isManageTaskActive(task) {
   if (!task || task.deleted === true) return false;
