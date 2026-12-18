@@ -200,7 +200,7 @@ select, input[type="date"] {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.19</span></h1>
+      <h1 class="app-title">Manage Tasks <span class="app-version">V.R.0.1.20</span></h1>
     </div>
   </div>
   <div class="app-header-actions">
@@ -1857,6 +1857,7 @@ const todayForUpload = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Ma
 taskAvailableDate.value = todayForUpload();
 
 window.uploadCSV = async function(btn){
+  if (btn.disabled) return;
   const availabilityDate = taskAvailableDate.value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(availabilityDate) || !taskAvailableDate.checkValidity()) {
     showNscaMessage("Please select a valid availability date.");
@@ -1870,6 +1871,17 @@ window.uploadCSV = async function(btn){
   }
 
   btn.disabled = true;
+  const selectedDateLabel = new Date(availabilityDate + "T00:00:00+08:00").toLocaleDateString("en-PH", {
+    timeZone:"Asia/Manila", day:"numeric", month:"long", year:"numeric"
+  });
+  const availabilityMessage = availabilityDate > todayForUpload()
+    ? `Drivers can download these tasks from around 12:00 midnight on ${selectedDateLabel}, Philippine time. They cannot download them before that date.`
+    : "Drivers can download these tasks shortly after uploading, usually within a few seconds.";
+  try {
+    const confirmed = await nscaConfirm(`Upload ${file.name}?\n\nSelected task date: ${selectedDateLabel}\n\n${availabilityMessage}\n\nContinue uploading?`);
+    if (!confirmed) { finishUploadAttempt(btn); return; }
+  } catch(error) { finishUploadAttempt(btn); throw error; }
+
   btn.innerText = "Uploading…";
   updateUploadProgress(0, `Reading ${file.name}...`);
 
