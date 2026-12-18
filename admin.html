@@ -506,7 +506,7 @@ button {
     <img src="./logo.jpg" class="app-logo" alt="Company Logo">
     <div class="app-brand-copy">
       <div class="app-eyebrow">NSCA Task Administration</div>
-      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.103</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
+      <h1 class="app-title">Admin Dashboard <span class="app-version">V.R.0.1.104</span><img class="admin-holiday-tree" src="./admin-holiday-tree.svg" alt="" aria-hidden="true"></h1>
     </div>
   </div>
 
@@ -5481,16 +5481,19 @@ function setLoaderText(txt) {
 }
 
 (async function init() {
+  let loadingStage = "Reading saved BA scope";
   showLoader("Loading drivers…");
   try {
     await readSavedAdminBAScope();
     void loadAdminBAList().catch(error => console.warn('BA count unavailable:',error));
+    loadingStage = "Loading drivers";
     await loadDriverSnapshot();
 
     // 🔥 ADD THIS
     
 
     showLoader("Loading driver config…");
+    loadingStage = "Loading driver configuration";
     await loadDriverUIConfig();
 
     // showLoader("Loading dashboard…");
@@ -5501,18 +5504,26 @@ function setLoaderText(txt) {
         <div class="card" style="color:#666">
           Select at least one BA in <b>Admin BA Scope</b> before loading tasks.
         </div>`;
+      loadingStage = "Opening BA scope";
       await window.openAdminBAScope();
     } else {
       showLoader("Loading tasks…");
+      loadingStage = "Loading dashboard tasks";
       await loadCachedTasks("SUMMARY");
       // Cross-page menu links select an existing dashboard action after initialization.
       const requestedView=new URL(location.href).searchParams.get('view');
       const menuViews={open:window.showAllOpenTasks,completed:window.showCompletedTasks,search:window.showTaskSearch,
         map:window.toggleLiveMap,summary:window.showDriverTaskSummary,performance:window.showCompletionPerformance,scope:window.openAdminBAScope};
-      if(Object.hasOwn(menuViews,requestedView)) await menuViews[requestedView]();
+      if(Object.hasOwn(menuViews,requestedView)) {
+        loadingStage = "Opening dashboard view: " + requestedView;
+        await menuViews[requestedView]();
+      }
     }
   } catch (e) {
-    alert("Dashboard failed to load. Please refresh.");
+    console.error("Dashboard initialization failed:", { stage: loadingStage, error: e });
+    const errorCode = e?.code ? String(e.code) : "";
+    const errorMessage = e?.message ? String(e.message) : String(e || "Unknown error");
+    alert(`Dashboard failed to load.\n\nStep: ${loadingStage}\n${errorCode ? "Code: " + errorCode + "\n" : ""}Error: ${errorMessage}\n\nPlease send a screenshot of this message to support.`);
   } finally {
     // ✅ Online-only driver toggle (Live Map)
     const onlineToggle = document.getElementById("onlineOnlyToggle");
