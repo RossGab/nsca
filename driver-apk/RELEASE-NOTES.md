@@ -1,3 +1,4 @@
-# APK 1.0.434
+# APK 1.0.435
 
-- Export completed tasks in smaller files of approximately 40 MB each. Send all exported files to the office.
+- Enjoy a New Year header with gold ribbons, colorful fireworks, and a gently moving goat.
+- Christmas and New Year designs alternate every 30 seconds through December 30. From December 31, only New Year is shown, using Philippine time.

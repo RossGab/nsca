@@ -18,6 +18,11 @@ assert(health.includes('Uploads') && health.includes('Nothing waiting') && healt
 for (const match of html.matchAll(/(?:src|href)="\.\/([^"?#]+)(?:[?#][^"]*)?"/g)) {
   await access(new URL('www/' + match[1], import.meta.url));
 }
+assert(html.includes('src="./driver-newyear.js"'), 'APK must load the seasonal header');
+assert(html.includes('href="./driver-newyear.css"'), 'APK must load seasonal styling');
+for (const asset of ['admin-newyear-ribbon.svg','admin-newyear-firework.svg','admin-newyear-goat-rounded.png']) {
+  await access(new URL('www/' + asset, import.meta.url));
+}
 const app = await read('www/driver-app.js');
 assert(app.includes('.installedVersion()'), 'APK must read the installed Android version');
 assert(app.includes('APP_PLATFORM = "apk"'), 'APK app-usage reporting must identify Android rather than web');

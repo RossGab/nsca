@@ -12,7 +12,8 @@ const root = path.dirname(base);
 const web = path.join(base, 'www');
 await mkdir(web, { recursive: true });
 const files = ['admin-dialog.js', 'storage-diagnostics.js', 'driver-health-wip.js', 'driver-camera.js', 'delivery-fields.js', 'driver-storage-viewer.html', 'admin-dark-mode.js', 'admin-dark-mode.css', 'logo.jpg', 'icon-192.png', 'icon-512.png'];
-files.push('driver-holiday.css', 'driver-holiday.js', 'driver-holiday-header.png','driver-profile.css');
+files.push('driver-holiday.css', 'driver-holiday.js', 'driver-holiday-header.png','driver-profile.css',
+  'driver-newyear.css','driver-newyear.js','admin-newyear-ribbon.svg','admin-newyear-firework.svg','admin-newyear-goat-rounded.png');
 for (const file of files) {
   if (file.endsWith('.css')) await writeFile(path.join(web,file), scaleFontDeclarations(await readFile(path.join(root,file),'utf8')));
   else await copyFile(path.join(root, file), path.join(web, file));
@@ -269,6 +270,9 @@ const floatingSettings = /<button id="settingsBtn"[\s\S]*?<\/button>/;
 if (!floatingSettings.test(html)) throw new Error('Settings button integration point missing');
 html = html.replace(floatingSettings, '');
 html = html.replace('<body>','<body class="driver-profile-web">').replace('</head>','<link rel="stylesheet" href="./driver-profile.css">\n</head>');
+html = html.replace('</head>', '<link rel="stylesheet" href="./driver-newyear.css">\n</head>');
+if (!html.includes('<script src="./driver-holiday.js"></script>')) throw new Error('Seasonal header integration point missing');
+html = html.replace('<script src="./driver-holiday.js"></script>', '<script src="./driver-holiday.js"></script>\n<script type="module" src="./driver-newyear.js"></script>');
 html = html.replace('<div id="appVersion"></div>', '<header class="apk-header"><div id="appVersion"></div><button id="settingsBtn" type="button" aria-label="Open settings" aria-haspopup="dialog" title="Settings"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 3-.7 2.2-1.7 1-2.3-.5-2.4 4.1 1.6 1.7v2L2.4 15l2.4 4.1 2.3-.5 1.7 1 .7 2.2h4.8l.7-2.2 1.7-1 2.3.5 2.4-4.1-1.6-1.6v-2l1.6-1.7L19 5.6l-2.3.5-1.7-1-.7-2.1z"/><circle cx="12" cy="12" r="3"/></svg></button></header>');
 html = html.replace('</head>', `<style>
 /* Keep full-width controls inside the viewport instead of adding padding to 100%. */
