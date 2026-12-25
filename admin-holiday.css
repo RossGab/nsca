@@ -75,7 +75,7 @@ html:not([data-admin-theme="dark"]) .admin-header-snow { color: #8ba6ba; }
 }
 .admin-seasonal-mark {
   display: inline-grid; grid-template-areas: 'mark'; align-items: center; justify-items: center;
-  width: 116px; height: 48px; flex: 0 0 116px; margin-left: 5px; pointer-events: none;
+  width: 264px; height: 62px; flex: 0 0 264px; margin-left: 5px; pointer-events: none;
 }
 .admin-seasonal-mark > .admin-holiday-tree,
 html[data-admin-layout="new"] .admin-seasonal-mark > .admin-holiday-tree {
@@ -93,16 +93,13 @@ html:not([data-admin-theme="dark"]) .admin-newyear-mark { color: #94651a; }
   pointer-events: none; opacity: var(--newyear-opacity); transition: opacity 1.4s ease-in-out;
 }
 .admin-newyear-fireworks > span {
-  position: absolute; width: 64px; height: 64px; left: 47%; top: 4%;
-  background: url('./admin-newyear-firework.svg') center / contain no-repeat;
-  animation: admin-firework-bloom 8s ease-out infinite; opacity: 0;
+  position: absolute; width: var(--burst-size); height: var(--burst-size);
+  left: var(--burst-x); top: var(--burst-y);
+  background: var(--burst-color);
+  -webkit-mask: url('./admin-newyear-firework.svg') center / contain no-repeat;
+  mask: url('./admin-newyear-firework.svg') center / contain no-repeat;
+  animation: admin-firework-bloom 8s ease-out var(--burst-delay) infinite; opacity: 0;
 }
-.admin-newyear-fireworks > span:nth-child(2) { left: 57%; top: 28%; width: 44px; height: 44px; animation-delay: -2.7s; }
-.admin-newyear-fireworks > span:nth-child(3) { left: 67%; top: 0; width: 52px; height: 52px; animation-delay: -5.4s; }
-.admin-newyear-fireworks > span:nth-child(4) { left: 35%; top: 24%; width: 42px; height: 42px; animation-delay: -1.2s; }
-.admin-newyear-fireworks > span:nth-child(5) { left: 76%; top: 8%; width: 48px; height: 48px; animation-delay: -4.2s; }
-.admin-newyear-fireworks > span:nth-child(6) { left: 87%; top: 34%; width: 36px; height: 36px; animation-delay: -6.5s; }
-.admin-newyear-fireworks > span:nth-child(7) { left: 21%; top: 3%; width: 44px; height: 44px; animation-delay: -7.3s; }
 .admin-holiday-header[data-season="christmas"] .admin-newyear-fireworks > span,
 .admin-holiday-header[data-season="christmas"] .admin-newyear-goat,
 .admin-holiday-header[data-season="newyear"] .admin-header-snow > span { animation-play-state: paused; }
@@ -113,11 +110,11 @@ html:not([data-admin-theme="dark"]) .admin-newyear-mark { color: #94651a; }
 }
 @keyframes admin-firework-bloom {
   0%, 70%, 100% { transform: scale(.25); opacity: 0; }
-  10% { transform: scale(.8); opacity: .48; }
+  10% { transform: scale(.8); opacity: .62; }
   35% { transform: scale(1.05); opacity: 0; }
 }
 @media (max-width: 760px) {
-  .admin-seasonal-mark { width: 104px; flex-basis: 104px; }
+  .admin-seasonal-mark { width: 230px; flex-basis: 230px; }
   .admin-newyear-mark { font-size: 22px; }
   .admin-newyear-goat { width: 44px; height: 52px; }
   .admin-newyear-fireworks { display: none; }
@@ -129,3 +126,6 @@ html:not([data-admin-theme="dark"]) .admin-newyear-mark { color: #94651a; }
   .admin-newyear-goat { animation: none; }
   .admin-newyear-fireworks { display: none; }
 }
+
+.admin-newyear-greeting { font-size: 16px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+@media (max-width: 760px) { .admin-newyear-greeting { font-size: 14px; } }
