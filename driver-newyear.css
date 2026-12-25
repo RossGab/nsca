@@ -1,4 +1,4 @@
-/* Web-only seasonal layer; task controls and profile behavior stay in place. */
+/* Shared web/APK seasonal layer; task controls and profile behavior stay in place. */
 .driver-seasonal-web .driver-holiday-copy { --driver-christmas:1; --driver-newyear:0; }
 .driver-seasonal-web[data-driver-season="newyear"] .driver-holiday-copy { --driver-christmas:0; --driver-newyear:1; }
 .driver-seasonal-web .driver-holiday-copy::before,
@@ -11,11 +11,11 @@
 .driver-greeting-christmas { opacity:var(--driver-christmas); }
 .driver-greeting-newyear { opacity:var(--driver-newyear); color:#f3d283; font-size:12px; font-weight:600; }
 .driver-newyear-fireworks { position:absolute; inset:26px 0 0; border-radius:0 0 10px 10px; overflow:hidden; pointer-events:none; opacity:var(--driver-newyear); transition:opacity 1.4s ease-in-out; z-index:-1; }
-.driver-newyear-fireworks > span { position:absolute; left:var(--x); top:var(--y); width:var(--size); height:var(--size); background:var(--color); -webkit-mask:url('./admin-newyear-firework.svg') center / contain no-repeat; mask:url('./admin-newyear-firework.svg') center / contain no-repeat; opacity:0; animation:driver-newyear-burst 7s ease-out var(--delay) infinite; }
+.driver-newyear-fireworks > span { position:absolute; left:var(--x); top:var(--y); width:var(--size); height:var(--size); background:var(--color); -webkit-mask:url('./driver-newyear-firework.svg') center / contain no-repeat; mask:url('./driver-newyear-firework.svg') center / contain no-repeat; opacity:0; animation:driver-newyear-burst 6s ease-out var(--delay) infinite; }
 .driver-seasonal-web[data-driver-season="christmas"] .driver-newyear-mascot img,
 .driver-seasonal-web[data-driver-season="christmas"] .driver-newyear-fireworks > span { animation-play-state:paused; }
 @keyframes driver-newyear-hop { 0%,65%,100% {transform:translateY(0) rotate(0)} 25% {transform:translateY(-3px) rotate(-3deg)} 42% {transform:translateY(-1px) rotate(2deg)} }
-@keyframes driver-newyear-burst { 0%,70%,100% {transform:scale(.2);opacity:0} 12% {transform:scale(.8);opacity:.4} 38% {transform:scale(1.05);opacity:0} }
+@keyframes driver-newyear-burst { 0%,75%,100% {transform:scale(.2);opacity:0} 10% {transform:scale(.78);opacity:.9} 28% {transform:scale(1);opacity:.85} 58% {transform:scale(1.12);opacity:0} }
 @media(max-width:340px) { .driver-greeting-newyear {font-size:11px} .driver-newyear-mascot {width:50px;height:56px} }
 @media(prefers-reduced-motion:reduce) {
   .driver-seasonal-web .driver-holiday-copy::before,.driver-seasonal-web .driver-holiday-copy::after,

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v71-driver-newyear";
+const CACHE_VERSION = "v72-driver-fireworks";
 const CACHE_NAME = `field-task-app-${CACHE_VERSION}`;
 
 const BASE_PATH = "/nsca/";
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   BASE_PATH + "driver-newyear.css",
   BASE_PATH + "driver-newyear.js",
   BASE_PATH + "admin-newyear-ribbon.svg",
-  BASE_PATH + "admin-newyear-firework.svg",
+  BASE_PATH + "driver-newyear-firework.svg",
   BASE_PATH + "admin-newyear-goat-rounded.png",
   BASE_PATH + "driver-holiday.js",
   BASE_PATH + "driver-holiday-header.png",

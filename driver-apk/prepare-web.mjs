@@ -13,7 +13,7 @@ const web = path.join(base, 'www');
 await mkdir(web, { recursive: true });
 const files = ['admin-dialog.js', 'storage-diagnostics.js', 'driver-health-wip.js', 'driver-camera.js', 'delivery-fields.js', 'driver-storage-viewer.html', 'admin-dark-mode.js', 'admin-dark-mode.css', 'logo.jpg', 'icon-192.png', 'icon-512.png'];
 files.push('driver-holiday.css', 'driver-holiday.js', 'driver-holiday-header.png','driver-profile.css',
-  'driver-newyear.css','driver-newyear.js','admin-newyear-ribbon.svg','admin-newyear-firework.svg','admin-newyear-goat-rounded.png');
+  'driver-newyear.css','driver-newyear.js','admin-newyear-ribbon.svg','driver-newyear-firework.svg','admin-newyear-goat-rounded.png');
 for (const file of files) {
   if (file.endsWith('.css')) await writeFile(path.join(web,file), scaleFontDeclarations(await readFile(path.join(root,file),'utf8')));
   else await copyFile(path.join(root, file), path.join(web, file));

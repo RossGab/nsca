@@ -1,4 +1,4 @@
-// Web-only decoration: no database calls or driver task changes.
+// Shared web/APK decoration: no database calls or driver task changes.
 export function driverHeaderSeason(now, current = 'christmas', alternate = false) {
   const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
   if (date >= '2026-12-31') return 'newyear';
@@ -15,14 +15,14 @@ export function mountDriverNewYear(document, {now=()=>new Date(),every=setInterv
   const mascot=document.createElement('div');mascot.className='driver-newyear-mascot';mascot.setAttribute('aria-hidden','true');
   const goat=document.createElement('img');goat.src='./admin-newyear-goat-rounded.png';goat.alt='';goat.width=55;goat.height=62;mascot.append(goat);
   const fireworks=document.createElement('div');fireworks.className='driver-newyear-fireworks';fireworks.setAttribute('aria-hidden','true');
-  const palette=['#f2c968','#73c9ff','#f699cb','#84dfa7','#b7a0ff','#ffab7b'];
+  const palette=['#ffda68','#67d7ff','#ff91d2','#75f1ad','#c2a0ff','#ffad72'];
   function scatter(burst,initial=false) {
     const set=(name,value)=>burst.style.setProperty('--'+name,value);
     set('x',(3+random()*84).toFixed(1)+'%');set('y',(random()*48).toFixed(1)+'%');
-    set('size',Math.round(20+random()*20)+'px');set('color',palette[Math.floor(random()*palette.length)]);
-    if(initial) set('delay',(-random()*7).toFixed(2)+'s');
+    set('size',Math.round(36+random()*26)+'px');set('color',palette[Math.floor(random()*palette.length)]);
+    if(initial) set('delay',(-random()*6).toFixed(2)+'s');
   }
-  for(let i=0;i<8;i++){const burst=document.createElement('span');scatter(burst,true);fireworks.append(burst);}
+  for(let i=0;i<12;i++){const burst=document.createElement('span');scatter(burst,true);burst.style.setProperty('--delay',(-i*.5-random()*.2).toFixed(2)+'s');fireworks.append(burst);}
   const iteration=e=>{if(e.animationName==='driver-newyear-burst' && e.target.parentElement===fireworks && !document.hidden) scatter(e.target);};
   fireworks.addEventListener('animationiteration',iteration);
   copy.prepend(ribbon,fireworks);copy.append(mascot);

@@ -20,7 +20,7 @@ for (const match of html.matchAll(/(?:src|href)="\.\/([^"?#]+)(?:[?#][^"]*)?"/g)
 }
 assert(html.includes('src="./driver-newyear.js"'), 'APK must load the seasonal header');
 assert(html.includes('href="./driver-newyear.css"'), 'APK must load seasonal styling');
-for (const asset of ['admin-newyear-ribbon.svg','admin-newyear-firework.svg','admin-newyear-goat-rounded.png']) {
+for (const asset of ['admin-newyear-ribbon.svg','driver-newyear-firework.svg','admin-newyear-goat-rounded.png']) {
   await access(new URL('www/' + asset, import.meta.url));
 }
 const app = await read('www/driver-app.js');
