@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('./admin-seasonal.js',import.meta.url),'utf8');
+const {nextHeaderSeason,mountSeasonalHeader}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+assert.equal(nextHeaderSeason(new Date('2026-12-30T15:59:59Z'),'christmas',true),'newyear');
+assert.equal(nextHeaderSeason(new Date('2026-12-30T15:59:59Z'),'newyear',true),'christmas');
+assert.equal(nextHeaderSeason(new Date('2026-12-30T16:00:00Z'),'christmas',true),'newyear');
+assert.equal(nextHeaderSeason(new Date('2027-01-01T00:00:00Z'),'newyear',true),'newyear');
+let instant=new Date('2026-12-30T10:00:00Z'),tick,visibility,cancelled=0;
+const header={dataset:{season:'christmas'}};
+const doc={hidden:false,querySelector:()=>header,addEventListener:(name,fn)=>{visibility=fn;},removeEventListener:()=>{}};
+const stop=mountSeasonalHeader(doc,{now:()=>instant,every:(fn,ms)=>{assert.equal(ms,30000);tick=fn;return 1;},cancel:()=>{cancelled++;}});
+assert.equal(header.dataset.season,'christmas');tick();assert.equal(header.dataset.season,'newyear');tick();assert.equal(header.dataset.season,'christmas');
+doc.hidden=true;visibility();assert(cancelled>0);doc.hidden=false;visibility();
+instant=new Date('2026-12-30T16:00:00Z');tick();assert.equal(header.dataset.season,'newyear');tick();assert.equal(header.dataset.season,'newyear');stop();
+console.log('PASS: 30-second alternation, Philippine Dec 30/31 cutoff, hidden-tab pause and cleanup.');
