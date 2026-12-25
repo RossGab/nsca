@@ -1,0 +1,24 @@
+/* Web-only seasonal layer; task controls and profile behavior stay in place. */
+.driver-seasonal-web .driver-holiday-copy { --driver-christmas:1; --driver-newyear:0; }
+.driver-seasonal-web[data-driver-season="newyear"] .driver-holiday-copy { --driver-christmas:0; --driver-newyear:1; }
+.driver-seasonal-web .driver-holiday-copy::before,
+.driver-seasonal-web .driver-holiday-copy::after { opacity:var(--driver-christmas); transition:opacity 1.4s ease-in-out; }
+.driver-newyear-ribbon { position:absolute; inset:0 0 auto; height:30px; border-radius:10px 10px 0 0; background:url('./admin-newyear-ribbon.svg') center top / 420px 34px repeat-x; pointer-events:none; opacity:var(--driver-newyear); transition:opacity 1.4s ease-in-out; z-index:-1; }
+.driver-newyear-mascot { position:absolute; bottom:3px; right:3px; width:55px; height:62px; pointer-events:none; opacity:var(--driver-newyear); transition:opacity 1.4s ease-in-out; z-index:-1; }
+.driver-newyear-mascot img { display:block; width:100%; height:100%; object-fit:contain; animation:driver-newyear-hop 3.6s ease-in-out infinite; }
+.driver-seasonal-web .driver-holiday-greeting { display:grid; grid-template-areas:'greeting'; min-height:18px; align-items:center; }
+.driver-holiday-greeting > span { grid-area:greeting; transition:opacity 1.4s ease-in-out; }
+.driver-greeting-christmas { opacity:var(--driver-christmas); }
+.driver-greeting-newyear { opacity:var(--driver-newyear); color:#f3d283; font-size:12px; font-weight:600; }
+.driver-newyear-fireworks { position:absolute; inset:26px 0 0; border-radius:0 0 10px 10px; overflow:hidden; pointer-events:none; opacity:var(--driver-newyear); transition:opacity 1.4s ease-in-out; z-index:-1; }
+.driver-newyear-fireworks > span { position:absolute; left:var(--x); top:var(--y); width:var(--size); height:var(--size); background:var(--color); -webkit-mask:url('./admin-newyear-firework.svg') center / contain no-repeat; mask:url('./admin-newyear-firework.svg') center / contain no-repeat; opacity:0; animation:driver-newyear-burst 7s ease-out var(--delay) infinite; }
+.driver-seasonal-web[data-driver-season="christmas"] .driver-newyear-mascot img,
+.driver-seasonal-web[data-driver-season="christmas"] .driver-newyear-fireworks > span { animation-play-state:paused; }
+@keyframes driver-newyear-hop { 0%,65%,100% {transform:translateY(0) rotate(0)} 25% {transform:translateY(-3px) rotate(-3deg)} 42% {transform:translateY(-1px) rotate(2deg)} }
+@keyframes driver-newyear-burst { 0%,70%,100% {transform:scale(.2);opacity:0} 12% {transform:scale(.8);opacity:.4} 38% {transform:scale(1.05);opacity:0} }
+@media(max-width:340px) { .driver-greeting-newyear {font-size:11px} .driver-newyear-mascot {width:50px;height:56px} }
+@media(prefers-reduced-motion:reduce) {
+  .driver-seasonal-web .driver-holiday-copy::before,.driver-seasonal-web .driver-holiday-copy::after,
+  .driver-newyear-ribbon,.driver-newyear-mascot,.driver-newyear-fireworks,.driver-holiday-greeting > span {transition:none}
+  .driver-newyear-mascot img {animation:none} .driver-newyear-fireworks {display:none}
+}
