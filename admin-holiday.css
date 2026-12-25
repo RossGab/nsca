@@ -32,3 +32,29 @@ html:not([data-admin-theme="dark"]) .app-header.admin-holiday-header { backgroun
 @media (max-width: 760px) {
   .admin-holiday-tree { width: 40px; height: 44px; margin-left: 2px; }
 }
+
+/* Lightweight seasonal snow; its own clip leaves header controls unaffected. */
+.admin-holiday-header { isolation: isolate; }
+.admin-header-snow {
+  position: absolute; inset: 0; overflow: hidden; border-radius: inherit;
+  pointer-events: none; z-index: 0; color: #fff;
+}
+html:not([data-admin-theme="dark"]) .admin-header-snow { color: #8ba6ba; }
+.admin-holiday-header > .app-brand,
+.admin-holiday-header > .app-header-actions { position: relative; z-index: 1; }
+.admin-header-snow > span {
+  position: absolute; top: 0; bottom: 0; left: var(--snow-x); width: 5px;
+  animation: admin-header-snowfall var(--snow-duration) linear var(--snow-delay) infinite;
+}
+.admin-header-snow > span::before {
+  content: ''; position: absolute; top: 50%; left: 0;
+  width: var(--snow-size); height: var(--snow-size); border-radius: 50%;
+  background: currentColor; opacity: var(--snow-opacity);
+}
+@keyframes admin-header-snowfall {
+  from { transform: translate3d(-8px, -100%, 0); }
+  to { transform: translate3d(14px, 100%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-header-snow { display: none; }
+}
