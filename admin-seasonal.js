@@ -28,4 +28,33 @@ export function mountSeasonalHeader(document, {now = () => new Date(), every = s
   document.addEventListener('visibilitychange', visibility);
   return () => { if (timer !== undefined) cancel(timer); document.removeEventListener('visibilitychange', visibility); };
 }
-if (typeof document !== 'undefined') mountSeasonalHeader(document);
+export function mountRandomFireworks(document, random = Math.random) {
+  const layer = document.querySelector('.admin-newyear-fireworks');
+  if (!layer) return () => {};
+  const colors = ['#f2c968','#73c9ff','#f699cb','#84dfa7','#b7a0ff','#ffab7b'];
+  function scatter(burst, initial = false) {
+    const set = (name, value) => burst.style.setProperty('--burst-' + name, value);
+    set('x', (2 + random() * 92).toFixed(1) + '%');
+    set('y', (random() * 48).toFixed(1) + '%');
+    set('size', Math.round(30 + random() * 40) + 'px');
+    set('color', colors[Math.floor(random() * colors.length)]);
+    if (initial) {
+      const duration = 4.5 + random() * 3;
+      set('duration', duration.toFixed(2) + 's');
+      set('delay', (-random() * duration).toFixed(2) + 's');
+    }
+  }
+  layer.querySelectorAll('span').forEach(burst => scatter(burst, true));
+  const onIteration = event => {
+    if (event.animationName !== 'admin-firework-bloom' || event.target.parentElement !== layer || document.hidden) return;
+    // Reposition only between bursts, while the firework is fully transparent.
+    scatter(event.target);
+  };
+  layer.addEventListener('animationiteration', onIteration);
+  return () => layer.removeEventListener('animationiteration', onIteration);
+}
+if (typeof document !== 'undefined') {
+  const stopSeason = mountSeasonalHeader(document);
+  const stopFireworks = mountRandomFireworks(document);
+  window.addEventListener('pagehide', event => { if (!event.persisted) { stopSeason(); stopFireworks(); } }, {once:true});
+}
