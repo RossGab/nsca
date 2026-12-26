@@ -32,12 +32,15 @@ export function mountRandomFireworks(document, random = Math.random) {
   const layer = document.querySelector('.admin-newyear-fireworks');
   if (!layer) return () => {};
   const colors = ['#f2c968','#73c9ff','#f699cb','#84dfa7','#b7a0ff','#ffab7b'];
+  const lightColors = ['#a97516','#247bb4','#bd387e','#287e4a','#7950b3','#bd5721'];
   function scatter(burst, initial = false) {
     const set = (name, value) => burst.style.setProperty('--burst-' + name, value);
     set('x', (2 + random() * 92).toFixed(1) + '%');
     set('y', (random() * 48).toFixed(1) + '%');
     set('size', Math.round(30 + random() * 40) + 'px');
-    set('color', colors[Math.floor(random() * colors.length)]);
+    const colorIndex = Math.floor(random() * colors.length);
+    set('color', colors[colorIndex]);
+    set('light-color', lightColors[colorIndex]);
     if (initial) {
       const duration = 4.5 + random() * 3;
       set('duration', duration.toFixed(2) + 's');
